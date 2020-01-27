@@ -86,6 +86,7 @@ class Repo extends Component {
 
   getRepo() {
     let that = this
+    console.log('ryz: ' + this.state.url)
     api.get(this.state.url).then((res)=>{
       if (res.statusCode === HTTP_STATUS.SUCCESS) {
         let baseUrl = 'https://raw.githubusercontent.com/' + res.data.full_name + '/master/'
