@@ -1,5 +1,6 @@
 import Taro, { Component } from '@tarojs/taro'
 import { View } from '@tarojs/components'
+import ThemePage from '../../components/common/themePage'
 import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import { REFRESH_STATUS } from '../../constants/status'
 import FollowItem from '../../components/account/followItem'
@@ -13,9 +14,7 @@ import '../code/folder.less'
 class Contributors extends Component {
 
   config = {
-    navigationBarTitleText: 'Contributors',
-    navigationBarBackgroundColor: '#ef5350',
-    navigationBarTextStyle: 'white'
+    navigationBarTitleText: 'Contributors'
   }
 
   constructor(props) {
@@ -113,7 +112,7 @@ class Contributors extends Component {
   render () {
     const { dataList, refresh_status } = this.state
     return (
-      <View className='content'>
+      <ThemePage layout='content'>
         {
           dataList.length > 0 ? (
             dataList.map((item, index)=>{
@@ -126,7 +125,7 @@ class Contributors extends Component {
           ) : <Empty />
         }
         <LoadMore status={refresh_status} />
-      </View>
+      </ThemePage>
     )
   }
 }

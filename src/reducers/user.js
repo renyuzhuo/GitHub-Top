@@ -16,6 +16,7 @@ const INITIAL_STATE = {
 export default function user (state = INITIAL_STATE, action) {
   switch (action.type) {
     case USERINFO:
+      if (action.payload.data === null) return INITIAL_STATE
       return {
         ...state,
         userInfo: action.payload.data

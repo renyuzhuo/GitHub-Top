@@ -11,7 +11,7 @@
   flex-direction: column;
   align-items: center;
   width: 100%;
-  background-color: #ef5350;
+  background-color: var(--header);
 
   .repo_info_title {
     color: #ffffff;
@@ -47,7 +47,7 @@
   margin-top: -70px;
   border-radius: 10px;
   width: 700px;
-  background-color: #fff;
+  background-color: var(--surface);
   box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.05);
 
   .repo_number_item_view {
@@ -65,7 +65,7 @@
     }
 
     .repo_number_title {
-      color: #333333;
+      color: var(--text);
       font-size: 34px;
     }
   }
@@ -86,7 +86,7 @@
   margin-top: 20px;
   border-radius: 10px;
   width: 700px;
-  background-color: #fff;
+  background-color: var(--surface);
   box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.05);
 
   .repo_share_item {
@@ -94,11 +94,11 @@
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    background-color: #ffffff;
+    background-color: var(--surface);
     margin: 15px 0;
 
     .repo_share_title {
-      color: #333333;
+      color: var(--text);
       font-size: 32px;
     }
   }
@@ -108,7 +108,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  background-color: #fff;
+  background-color: var(--surface);
   width: 700px;
   margin-top: 20px;
   border-radius: 10px;
@@ -119,13 +119,13 @@
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    background-color: #fff;
+    background-color: var(--surface);
     width: 90%;
     height: 90px;
 
     .list_title {
       text-align: center;
-      color: #333;
+      color: var(--text);
       font-size: 32px;
     }
 
@@ -133,13 +133,13 @@
       display: flex;
       flex-direction: row;
       justify-content: center;
-      background-color: #fff;
+      background-color: var(--surface);
     }
 
     .list_content_title {
-      color: #7f7f7f;
+      color: var(--muted);
       font-size: 30px;
-      background-color: #fff;
+      background-color: var(--surface);
       padding: 0 20px;
       margin-top: 5px;
     }
@@ -165,19 +165,25 @@
   margin-bottom: 20px;
   border-radius: 10px;
   box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.05);
-  background-color: #fff;
+  background-color: var(--surface);
+
+  &#readme {
+    width: 100%;
+    border-radius: 0;
+    box-shadow: none;
+  }
 
   .md_title {
-    color: #333;
-    font-size: 32px;
-    margin-top: 20px;
-    margin-left: 20px;
-    font-weight: bold;
+    color: var(--readme-muted, #526072);
+    font-size: 26px;
+    padding: 22px 32px;
+    border-bottom: 1px solid var(--divider, #e4e8ed);
+    font-weight: 600;
   }
 
   .repo_md {
-    margin-bottom: 10px;
-    width: 700px;
+    width: 100%;
+    min-width: 0;
   }
 
   .hot_md {
@@ -224,7 +230,7 @@
 
 .action_button_title {
   font-size: 34px;
-  color: #333333;
+  color: var(--text);
   margin-top: -45px;
 }
 

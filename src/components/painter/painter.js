@@ -172,6 +172,7 @@ Component({
             console.error(`canvasToTempFilePath failed, ${JSON.stringify(error)}`);
             that.triggerEvent('imgErr', { error: error });
           },
+          fileType: "png"
         }, this);
       }, 300);
     },

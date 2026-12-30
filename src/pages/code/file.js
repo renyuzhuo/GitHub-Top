@@ -1,8 +1,10 @@
 import Taro, { Component } from '@tarojs/taro'
-import {Text, View} from '@tarojs/components'
+import { View } from '@tarojs/components'
 import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import { base64_decode } from '../../utils/base64'
 import Markdown from '../../components/repo/markdown'
+import Readme from '../../components/repo/readme'
+import ThemePage from '../../components/common/themePage'
 
 import api from '../../service/api'
 
@@ -11,15 +13,14 @@ import './file.less'
 class File extends Component {
 
   config = {
-    navigationBarTitleText: 'Code',
-    navigationBarBackgroundColor: '#ef5350',
-    navigationBarTextStyle: 'white'
+    navigationBarTitleText: 'Code'
   }
 
   constructor(props) {
     super(props)
     this.state = {
       file: null,
+      readmeBase: null,
       url: null
     }
   }
@@ -29,14 +30,20 @@ class File extends Component {
   }
 
   componentWillMount() {
-    let params = this.$router.params
+    const { url } = this.$router.params
+    const match = /^(?:https:\/\/api\.github\.com)?\/repos\/([\w.-]+\/[\w.-]+)\/contents\/((?:[^?#]*\/)?)(readme(?:\.[\w.-]+)?)(?:\?|$)/i.exec(url)
     this.setState({
-      url: params.url
+      url,
+      readmeBase: match ? 'https://raw.githubusercontent.com/' + match[1] + '/HEAD/' + match[2] : null
     })
   }
 
   componentDidMount() {
-    this.getFile()
+    if (this.state.readmeBase) {
+      Taro.setNavigationBarTitle({ title: this.state.url.split('?')[0].split('/').pop() })
+    } else {
+      this.getFile()
+    }
   }
 
   componentWillUnmount () { }
@@ -62,14 +69,20 @@ class File extends Component {
   }
 
   render () {
-    const { file } = this.state
-    if (!file) return <View />
-    let md = ''
-    if (file.content.length > 0) {
-      md = base64_decode(file.content)
+    const { file, url, readmeBase } = this.state
+    if (readmeBase) {
+      return (
+        <ThemePage>
+          <View id='readme' className='readme-file'>
+            <Readme url={url} base={readmeBase} />
+          </View>
+        </ThemePage>
+      )
     }
+    // Taro 1 must finish generating the README component ID even when file is null.
+    const md = file && file.content ? base64_decode(file.content) : ''
     return (
-      <View className='content'>
+      <ThemePage layout='content'>
         {
           md.length > 0 &&
           <View className='markdown'>
@@ -78,7 +91,7 @@ class File extends Component {
             </View>
           </View>
         }
-      </View>
+      </ThemePage>
     )
   }
 }

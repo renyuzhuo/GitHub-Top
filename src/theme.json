@@ -1,0 +1,20 @@
+{
+  "light": {
+    "pageBackground": "#f8f8f9",
+    "pullDownStyle": "dark",
+    "navigationBackground": "#ef5350",
+    "tabText": "#8a8a8a",
+    "tabSelected": "#ef5350",
+    "tabBackground": "#ffffff",
+    "tabBorder": "white"
+  },
+  "dark": {
+    "pageBackground": "#101214",
+    "pullDownStyle": "light",
+    "navigationBackground": "#15171a",
+    "tabText": "#a2aab4",
+    "tabSelected": "#ff8580",
+    "tabBackground": "#1b1e22",
+    "tabBorder": "black"
+  }
+}

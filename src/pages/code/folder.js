@@ -1,5 +1,6 @@
 import Taro, { Component } from '@tarojs/taro'
 import { View } from '@tarojs/components'
+import ThemePage from '../../components/common/themePage'
 import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import ContentListItem from '../../components/account/contentListItem'
 
@@ -10,9 +11,7 @@ import './folder.less'
 class ContentList extends Component {
 
   config = {
-    navigationBarTitleText: 'Code',
-    navigationBarBackgroundColor: '#ef5350',
-    navigationBarTextStyle: 'white'
+    navigationBarTitleText: 'Code'
   }
 
   constructor(props) {
@@ -85,7 +84,7 @@ class ContentList extends Component {
   render () {
     const { dataList } = this.state
     return (
-      <View className='content'>
+      <ThemePage layout='content'>
         {
           dataList.map((item, index) => {
             return (
@@ -95,7 +94,7 @@ class ContentList extends Component {
             )
           })
         }
-      </View>
+      </ThemePage>
     )
   }
 }

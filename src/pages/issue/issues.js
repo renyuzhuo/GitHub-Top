@@ -1,6 +1,7 @@
 import Taro, { Component } from '@tarojs/taro'
 import { View } from '@tarojs/components'
 import { AtIcon } from 'taro-ui'
+import ThemePage from '../../components/common/themePage'
 import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import { REFRESH_STATUS } from '../../constants/status'
 
@@ -17,8 +18,6 @@ class Issues extends Component {
 
   config = {
     navigationBarTitleText: 'Issues',
-    navigationBarBackgroundColor: '#ef5350',
-    navigationBarTextStyle: 'white',
     enablePullDownRefresh: true
   }
 
@@ -201,7 +200,7 @@ class Issues extends Component {
     const { openList, closedList, isUser, fixed, current, open_status, close_status } = this.state
     const count = current === 0 ? openList.length : closedList.length
     return (
-      <View className='content'>
+      <ThemePage layout='content'>
         <View className={fixed ? 'segment-fixed' : ''}>
           <Segment tabList={['OPEN', 'CLOSED']}
                    current={current}
@@ -226,7 +225,7 @@ class Issues extends Component {
                     color='#fff' />
           </View>
         }
-      </View>
+      </ThemePage>
     )
   }
 }

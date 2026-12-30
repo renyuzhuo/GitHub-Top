@@ -18,7 +18,7 @@ export default class IssueLabels extends Component {
   render() {
     const { items } = this.props
     if (items.length === 0) return <View />
-    let customStyle = 'background-color: #ffffff;border-color:#f0f0f0; color: #7f7f7f;'
+    const customStyle = 'background-color: var(--surface); border-color: var(--divider, #f0f0f0); color: var(--muted);'
     return (
       <View className='content'>
         {

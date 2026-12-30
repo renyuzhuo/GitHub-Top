@@ -1,5 +1,6 @@
 import Taro, { Component } from '@tarojs/taro'
 import { View } from '@tarojs/components'
+import ThemePage from '../../components/common/themePage'
 import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import FollowItem from '../../components/account/followItem'
 import { REFRESH_STATUS } from '../../constants/status'
@@ -12,9 +13,7 @@ import api from "../../service/api";
 class Follow extends Component {
 
   config = {
-    enablePullDownRefresh: true,
-    navigationBarBackgroundColor: '#ef5350',
-    navigationBarTextStyle: 'white'
+    enablePullDownRefresh: true
   }
 
   constructor(props) {
@@ -143,10 +142,10 @@ class Follow extends Component {
       )
     })
     return (
-      <View className='content'>
+      <ThemePage layout='content'>
         {dataList.length > 0 ? itemList : <Empty />}
         <LoadMore status={refresh_status} />
-      </View>
+      </ThemePage>
     )
   }
 }

@@ -1,5 +1,6 @@
 import Taro, { Component } from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
+import ThemePage from '../../components/common/themePage'
 import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import { REFRESH_STATUS } from '../../constants/status'
 
@@ -14,9 +15,7 @@ class Notification extends Component {
 
   config = {
     navigationBarTitleText: 'Unread Notification',
-    enablePullDownRefresh: true,
-    navigationBarBackgroundColor: '#ef5350',
-    navigationBarTextStyle: 'white'
+    enablePullDownRefresh: true
   }
 
   constructor(props) {
@@ -67,7 +66,7 @@ class Notification extends Component {
   render() {
     const { notices, count } = this.state
     if (!notices) {
-      return <Empty />
+      return <ThemePage><Empty /></ThemePage>
     }
     let list = notices.map((item, index) => {
       return (
@@ -78,10 +77,10 @@ class Notification extends Component {
     })
 
     return (
-      <View className='content'>
+      <ThemePage layout='content'>
         {count === 0 ? <Empty /> : list}
         <View className='bottom' />
-      </View>
+      </ThemePage>
     )
   }
 }

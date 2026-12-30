@@ -1,3 +1,14 @@
+// Taro 1 不处理 tweetnacl 的 browser.crypto=false，微信端只使用 wx.getRandomValues。
+const fs = require('fs')
+const path = require('path')
+
+const naclPath = path.join(__dirname, '../src/service/nacl.generated.js')
+const nacl = fs.readFileSync(require.resolve('tweetnacl/nacl-fast.min.js'), 'utf8')
+  .replace('require("crypto")', 'null')
+if (!fs.existsSync(naclPath) || fs.readFileSync(naclPath, 'utf8') !== nacl) {
+  fs.writeFileSync(naclPath, nacl)
+}
+
 const config = {
   projectName: 'GitHub',
   date: '2019-1-9',
@@ -26,6 +37,7 @@ const config = {
   },
   copy: {
     patterns: [
+      { from: 'src/theme.json', to: 'dist/theme.json' },
       { from: 'src/assets/images/code.png', to: 'dist/assets/images/code.png' }
     ],
     options: {

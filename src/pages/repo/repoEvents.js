@@ -1,5 +1,6 @@
 import Taro, { Component } from '@tarojs/taro'
 import { View } from '@tarojs/components'
+import ThemePage from '../../components/common/themePage'
 import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import { REFRESH_STATUS } from '../../constants/status'
 
@@ -15,8 +16,6 @@ class RepoEvents extends Component {
 
   config = {
     navigationBarTitleText: 'Events',
-    navigationBarBackgroundColor: '#ef5350',
-    navigationBarTextStyle: 'white',
     enablePullDownRefresh: true
   }
 
@@ -109,7 +108,7 @@ class RepoEvents extends Component {
   render () {
     const { dataList, refresh_status } = this.state
     return (
-      <View className='content'>
+      <ThemePage layout='content'>
         {
           dataList.length > 0 ? (
             dataList.map((item, index)=>{
@@ -122,7 +121,7 @@ class RepoEvents extends Component {
           ) : <Empty />
         }
         <LoadMore status={refresh_status} />
-      </View>
+      </ThemePage>
     )
   }
 }

@@ -1,0 +1,115 @@
+# GitHub Top 默认首页 Trending 与热榜自动更新
+
+2026-12-30 · 实现说明与部署步骤
+
+**目标**　用户打开 Trending 即可看到 GitHub 近期热门开源项目。小程序通过 GitHub Issues 读取榜单，GitHub Actions 负责定时更新。维护者继续手动管理 Top 和 History，无需手动录入热榜。
+
+## 1. 明确产品边界
+
+底部导航顺序为 **Trending → Top → History → Me**。普通冷启动默认选中 Trending。带指定路径的分享卡片仍直达目标页，从后台返回保留当前页面。原有三个 Tab 的名称、相对顺序、操作和数据来源保持不变。
+
+| Tab | 内容来源 | 本轮处理 |
+| --- | --- | --- |
+| Trending | 开放的 Trending 标签 Issue | 首个 Tab，普通启动默认显示日榜 |
+| Top | 开放的 Top 标签 Issue | 保留单项目推荐，只检查加载和布局 |
+| History | 开放的 Hot 标签 Issue | 保留每页 10 条、搜索、刷新和详情跳转 |
+| Me | 现有 GitHub 账户数据 | 保留登录、个人资料和全部现有操作 |
+
+旧页面只允许样式、性能、加载反馈和异常处理方面的优化，单独提交并回归。此次不改登录流程，不增加收藏，不改变原有推荐方式，不恢复综合热点页。新榜单不会自动把项目转入 Top 或 History。
+
+## 2. 用户看到什么
+
+- **热度定义**。采用 [GitHub Trending 今日榜](https://github.com/trending)的全球、全部语言、仓库列表，沿用源站顺序。保留成熟项目近期走红的机会。今日新增 Star 用于解释热度，累计 Star 用于了解规模，两者都不参与二次排序。
+- **展示**。页头显示「GitHub 今日热榜」和最近成功采集时间（北京时间）。每行显示排名、仓库全名、简介、语言、今日新增 Star、累计 Star。数据缺失时隐藏对应指标，不把缺失显示成 0。
+- **交互**。首次显示前 10 条，触底从本次结果追加 10 条，数量以源站实际返回为准。下拉刷新只重新读取 Issue。点击进入现有仓库详情，返回时恢复阅读位置。无需登录。
+- **过期和失败**。优先显示上次有效缓存，后台刷新。距成功采集超过 6 小时提示「榜单更新延迟」，跨日期的旧榜明确标明日期，避免显示为今日数据。无缓存且请求失败时提供重试。刷新失败不清空列表。
+- **后续范围**。先验证日榜长期稳定，再评估旧页面已有的周榜和月榜控件。首版不增加语言筛选、翻译或自定义热度评分。
+
+## 3. Issue 如何存，如何读
+
+[History](../src/pages/history/history.js)按标签查询开放 Issue，逐条解析正文中的 JSON。Trending 沿用相同仓库、接口、开放状态、标签查询和正文格式。唯一的数据组织差异是 **一个固定 Issue 保存一期完整榜单**。榜单名次需要同时生效，整榜更新可避免批量改写时混排，也不会每天新增大量 Issue。
+
+| 项目 | 约定 |
+| --- | --- |
+| 仓库 | `renyuzhuo/GitHub-Top` |
+| 标签 | 专用 `Trending`，禁止附带 `Top` 或 `Hot` |
+| 标题 | `[Trending] GitHub Daily`，保持不变 |
+| 读取 | `GET /repos/renyuzhuo/GitHub-Top/issues?state=open&labels=Trending&per_page=10` |
+| 更新 | 首次初始化时创建一条，以后只调用 `PATCH /repos/renyuzhuo/GitHub-Top/issues/{issue_number}` 更新正文 |
+| 身份 | 工作流可用仓库变量 TRENDING_ISSUE_NUMBER 固定编号。客户端首次校验后将编号与榜单一起缓存，后续拒绝更换编号。排除 PR，校验机器人作者、标签、标题、版本和榜单周期。异常时停止更新 |
+
+正文直接写入 JSON，不加 Markdown 围栏。以下是缩略测试样例，项目和数值均为虚构。
+
+```json
+{
+  "schema_version": 1,
+  "period": "daily",
+  "fetched_at": "2026-12-30T02:17:00Z",
+  "items": [
+    {
+      "rank": 1,
+      "full_name": "example/demo",
+      "description": "用于验证热榜卡片的示例项目",
+      "language": "Kotlin",
+      "stars_today": 312,
+      "stargazers_count": 8240
+    }
+  ]
+}
+```
+
+`full_name` 忽略大小写去重。只允许有效的 owner/repo 两段名称，由客户端拼接固定的 GitHub API 地址，不执行正文里的外部地址。详情页参数沿用 `/pages/repo/repo?url=...`。正文时间表示采集成功时刻，和用户刷新的时间分开。
+
+## 4. GitHub Actions 怎么运行
+
+[工作流](../.github/workflows/update-trending.yml)调用[采集脚本](../scripts/update_trending.py)，采集脚本与小程序的 Taro 构建分离。
+
+1. **触发**。UTC cron 为 `17 */2 * * *`，每天 12 次，按北京时间在 00:17、02:17 至 22:17 计划执行。另设 `workflow_dispatch` 支持预览、初始化和手动更新。预览默认不写入。并发组固定，同一时间只允许一次发布。
+2. **采集**。只读取公开 Trending 页面，解析仓库卡片并沿用原顺序。以超时和有限重试处理临时故障，遇到限流按响应要求等待。页面结构可能变化，保留离线样例做解析回归。
+3. **校验**。完整采集后再发布。空榜、缺少关键节点、非法仓库名、重复导致排名异常或正文超出预设大小时不写入。初期将有效项目少于 5 条或较上次骤减超过一半视为异常，人工复核后再调整。可选字段允许为空。
+4. **初始化**。工作流文件推入 `develop` 会自动执行 `initialize`。仅在标签和目标 Issue 无冲突时创建，重复初始化会更新原 Issue。也可在 Actions 手动触发。初始化成功后可将编号填入仓库变量 `TRENDING_ISSUE_NUMBER`，不需要修改小程序。定时任务只更新已有 Issue，不会重建已关闭、丢失或身份异常的 Issue。
+5. **发布**。使用仓库内置 `GITHUB_TOKEN`，只申请 `contents: read` 和 `issues: write`。采集公开页面不携带该凭证。仅可信默认分支可写。写入前检查目标 Issue 和采集时间，防止旧任务覆盖新数据。一次更新完整正文，再读回核对。内容相同时也更新成功时间，避免误报过期。
+6. **恢复**。发布前保存上一版有效正文到工作流产物。采集、解析失败时保留原榜，任务摘要写明失败阶段、有效条数和 Issue 编号。写入结果不确定时先读回核对。若确认发布了错误内容，暂停定时任务，恢复上一版正文及其原始时间，修复后手动预览并补跑。
+
+定时工作流需要合入默认分支，当前仓库显示为 `develop`。GitHub 调度可能延迟或跳过，公开仓库长期无活动时还可能停用定时任务。上线后检查首次连续两轮自动运行，后续定期抽查榜单时间和 Actions 状态。不要依靠小程序访问来触发更新。
+
+## 5. 小程序改动清单
+
+| 位置 | 改动 |
+| --- | --- |
+| [src/app.js](../src/app.js) | 将 pages/trending/trending 同时置于 pages 和 tabBar.list 首位。使用现有 tab_trending.png 和 tab_trending_s.png，保留 Top 图标 |
+| [Trending 页面](../src/pages/trending/trending.js) | 替换旧的外部 JSON 地址，接入 Issue 正文，增加榜单时间、分页、缓存和错误状态 |
+| [Trending 样式](../src/pages/trending/trending.less) | 沿用原项目配色与排版，突出排名和今日增量，处理长仓库名与空简介 |
+| [旧列表组件](../src/components/index/itemList.js) | 保留原组件，在 Trending 页面独立渲染排名和增量，不改动 History 卡片 |
+| [热榜服务](../src/service/trending.js) | 封装固定 GitHub 地址的公开只读请求、数据校验和独立缓存。避免公共请求限流触发现有账号退出逻辑 |
+
+## 6. 部署与验收
+
+在仓库根目录执行以下命令。部署脚本通过 SSH 克隆远端 `develop` 到临时目录，只推送工作流、采集脚本和 Python 测试，不会提交本地其他代码。需要可写入该分支及工作流的 GitHub 账号。若远端同名文件有差异会停止，避免覆盖。已经通过常规合并流程部署时无需再运行。
+
+```sh
+bash scripts/deploy_trending.sh
+```
+
+1. 打开 [Actions 运行记录](https://github.com/renyuzhuo/GitHub-Top/actions/workflows/update-trending.yml)，确认任务摘要中的前五名与采集时的日榜一致，并记录自动创建的 Issue 编号。若首次网络异常，手动选择 `initialize` 补跑。
+2. 选择 `update` 再跑一次，确认只更新同一条 Issue，Top 与 Hot 未变化。若需检查页面解析，选择只读模式 `preview`。执行被拒绝时检查仓库是否启用 Actions、Issues 及工作流写入 Issues 的权限。
+3. 确认 Issue 可被公开读取后再发布小程序。首次打开若没有有效 Issue 和缓存，将显示重试入口。体验版验证普通启动默认选中 Trending、详情返回、触底分页、断网重试和旧分享链接。回归 Top 推荐、History 搜索及分页、Me 登录态。检查连续两轮定时任务。
+4. 如需回退，先停用该工作流，从最后一次有效产物恢复 Issue 正文。客户端可将 Top 恢复为默认页并移除 Trending 入口。
+
+## 7. 本地验证
+
+采集测试使用离线 HTML 和模拟的 GitHub API。页面测试通过项目现有 Babel 和模拟的微信接口运行。最后一条预览命令需要联网，只读公开榜单。工作流使用 Python 3 和 `beautifulsoup4==4.13.4`。
+
+```sh
+python3 -B -m unittest discover -s tests -p 'test_trending.py'
+node --test tests/trending.cjs
+./node_modules/.bin/eslint src/app.js src/pages/trending/trending.js src/service/trending.js
+python3 -B scripts/update_trending.py --mode preview
+```
+
+## 参考资料
+
+- [GitHub Trending](https://github.com/trending)
+- [仓库与默认分支](https://github.com/renyuzhuo/GitHub-Top)
+- [Actions 定时触发条件和限制](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+- [GitHub Issues 查询与更新 API](https://docs.github.com/en/rest/issues/issues)

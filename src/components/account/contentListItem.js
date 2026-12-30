@@ -21,14 +21,15 @@ export default class ContentListItem extends Component {
       <View className='content'>
         <View className='title_view'>
           <AtIcon prefixClass='ion'
-                  value={item.type === 'dir' ? 'ios-folder' : 'ios-document'}
-                  size='20'
-                  color='#7f7f7f' />
+            value={item.type === 'dir' ? 'ios-folder' : 'ios-document'}
+            size='20'
+            color='var(--muted)'
+          />
           <Text className='content_title'>{item.name}</Text>
         </View>
         {
           item.type === 'dir' &&
-          <AtIcon prefixClass='ion' value='ios-arrow-forward' size='20' color='#7f7f7f' />
+          <AtIcon prefixClass='ion' value='ios-arrow-forward' size='20' color='var(--muted)' />
         }
       </View>
     )

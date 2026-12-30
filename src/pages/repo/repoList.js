@@ -1,5 +1,6 @@
 import Taro, { Component } from '@tarojs/taro'
 import { View } from '@tarojs/components'
+import ThemePage from '../../components/common/themePage'
 import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 
 import RepoItem from '../../components/account/repoItem'
@@ -14,8 +15,6 @@ class RepoList extends Component {
 
   config = {
     navigationBarTitleText: 'Repos',
-    navigationBarBackgroundColor: '#ef5350',
-    navigationBarTextStyle: 'white',
     enablePullDownRefresh: true,
   }
 
@@ -124,10 +123,10 @@ class RepoList extends Component {
       )
     })
     return (
-      <View className='content'>
+      <ThemePage layout='content'>
         {repos.length > 0 ? repoList : <Empty />}
         <LoadMore status={refresh_status} />
-      </View>
+      </ThemePage>
     )
   }
 }

@@ -1,5 +1,6 @@
 import Taro, { Component } from '@tarojs/taro'
 import { View } from '@tarojs/components'
+import ThemePage from '../../components/common/themePage'
 import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import { REFRESH_STATUS } from '../../constants/status'
 import Markdown from '../../components/repo/markdown'
@@ -14,9 +15,7 @@ class Repo extends Component {
 
   config = {
     navigationBarTitleText: '',
-    enablePullDownRefresh: true,
-    navigationBarBackgroundColor: '#ef5350',
-    navigationBarTextStyle: 'white'
+    enablePullDownRefresh: true
   }
 
   constructor(props) {
@@ -95,7 +94,7 @@ class Repo extends Component {
   render() {
     const { readme } = this.state
     return (
-      <View className='content'>
+      <ThemePage layout='content'>
         {
           readme &&
           <View className='markdown'>
@@ -106,7 +105,7 @@ class Repo extends Component {
         }
         <official-account></official-account>
         <LoadMore status={REFRESH_STATUS.NO_MORE_DATA} />
-      </View>
+      </ThemePage>
     )
   }
 }

@@ -1,5 +1,6 @@
 import Taro, {Component} from '@tarojs/taro'
 import {Text, View} from '@tarojs/components'
+import ThemePage from '../../components/common/themePage'
 import {GLOBAL_CONFIG} from '../../constants/globalConfig'
 import { REFRESH_STATUS } from '../../constants/status'
 
@@ -15,9 +16,7 @@ import api from "../../service/api";
 class SearchResult extends Component {
 
   config = {
-    enablePullDownRefresh: true,
-    navigationBarBackgroundColor: '#ef5350',
-    navigationBarTextStyle: 'white'
+    enablePullDownRefresh: true
   }
 
   constructor(props) {
@@ -304,7 +303,7 @@ class SearchResult extends Component {
         break
     }
     return (
-      <View className='content'>
+      <ThemePage layout='content'>
         <View className={fixed ? 'search-segment-fixed' : ''}>
           <Segment tabList={['REPO', 'USER']}
                    current={current}
@@ -323,7 +322,7 @@ class SearchResult extends Component {
             <Text className='filter-title'>{current === 0 ? repo_sort : user_sort}</Text>
           </View>
         }
-      </View>
+      </ThemePage>
     )
   }
 }

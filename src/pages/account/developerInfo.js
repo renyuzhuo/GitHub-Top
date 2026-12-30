@@ -2,6 +2,7 @@ import Taro, { Component } from '@tarojs/taro'
 import {Image, Text, View, Button} from '@tarojs/components'
 import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import { AtAvatar, AtIcon } from 'taro-ui'
+import ThemePage from '../../components/common/themePage'
 import { NAVIGATE_TYPE } from '../../constants/navigateType'
 import { hasLogin } from '../../utils/common'
 import api from '../../service/api'
@@ -13,8 +14,6 @@ class DeveloperInfo extends Component {
 
   config = {
     navigationBarTitleText: '',
-    navigationBarBackgroundColor: '#ef5350',
-    navigationBarTextStyle: 'white',
     enablePullDownRefresh: true
   }
 
@@ -189,9 +188,9 @@ class DeveloperInfo extends Component {
 
   render() {
     const { developerInfo, isFollowed, isShare, isMe } = this.state
-    if (!developerInfo) return <View />
+    if (!developerInfo) return <ThemePage />
     return (
-      <View className='content'>
+      <ThemePage layout='content'>
         <Image className='account_bg' src={require('../../assets/images/account_bg.png')}/>
         <View className='user_info'>
           <AtAvatar className='avatar' circle image={developerInfo.avatar_url}/>
@@ -231,7 +230,7 @@ class DeveloperInfo extends Component {
         <View className='list_view'>
           <View className='list' onClick={this.handleNavigate.bind(this, NAVIGATE_TYPE.STARRED_REPOS)}>
             <View className='list_title'>Starred Repos</View>
-            <AtIcon prefixClass='ion' value='ios-arrow-forward' size='20' color='#7f7f7f' />
+            <AtIcon prefixClass='ion' value='ios-arrow-forward' size='20' color='var(--muted)' />
           </View>
           {/*<View className='list' onClick={this.handleNavigate.bind(this, NAVIGATE_TYPE.EVENTS)}>*/}
             {/*<View className='list_title'>Events</View>*/}
@@ -266,7 +265,7 @@ class DeveloperInfo extends Component {
                     color='#fff' />
           </View>
         }
-      </View>
+      </ThemePage>
     )
   }
 }

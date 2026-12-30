@@ -25,7 +25,7 @@ export default class SearchBar extends Component {
     return (
       <View className='content'>
         <View className='search-bar-bg'>
-          <AtIcon className='icon' value='search' size='18' color='#666' />
+          <AtIcon className='icon' value='search' size='18' color='var(--secondary)' />
           <Input className='search-bar'
                  type='text'
                  placeholder='Search what you want...'

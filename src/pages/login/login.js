@@ -1,206 +1,188 @@
 import Taro, { Component } from '@tarojs/taro'
-import { View, Image, Text } from '@tarojs/components'
-import { AtInput, AtButton } from 'taro-ui'
-import { connect } from '@tarojs/redux'
-import { GLOBAL_CONFIG } from '../../constants/globalConfig'
-import { HTTP_STATUS } from '../../constants/status'
-import userAction from '../../actions/user'
-import { base64_encode } from '../../utils/base64'
+import { View, Image, Text, Input, Switch, Button } from '@tarojs/components'
+import ThemePage from '../../components/common/themePage'
+import { hasLogin } from '../../utils/common'
+import { startSession, verifyToken } from '../../service/session'
+import { saveToken, restoreToken, removeToken } from '../../service/wechatToken'
 
 import './login.less'
 
+const messages = {
+  EMPTY: '当前微信还没保存 Token，请先用 Token 登录并关联微信。',
+  NO_IDENTITY: '未能确认微信身份，请重新打开小程序后重试。',
+  NO_COLLECTION: '微信关联服务尚未初始化，请联系管理员。',
+  DEPLOY: '微信关联服务尚未更新，请联系管理员部署新版云函数。',
+  KEY_CONFIG: '微信关联服务尚未配置加密密钥，请联系管理员。',
+  PERMISSION: '微信关联记录无法读写，请联系管理员检查集合权限。',
+  RELINK: '无法恢复已保存的 Token，请用 Token 登录后重新关联微信。',
+  KEY_UNAVAILABLE: '微信关联服务暂不可用，本次未上传 Token，请稍后重试。',
+  INVALID_TOKEN: 'Token 无效或已过期，请使用新的 Token。',
+  FORBIDDEN: 'GitHub 暂时限制了访问，请检查权限或稍后重试。',
+  STORAGE: '无法保存本机登录信息，请检查存储空间。',
+  GITHUB: 'GitHub 暂时无法验证账号，请稍后重试。'
+}
+
 class Login extends Component {
-
-  config = {
-    navigationBarTitleText: 'Login',
-    navigationBarBackgroundColor: '#ef5350',
-    navigationBarTextStyle: 'white'
-  }
-
   constructor(props) {
     super(props)
     this.state = {
-      current: 0,
-      token: '',
-      username: '',
-      password: ''
+      managing: hasLogin(),
+      login: Taro.getStorageSync('login'),
+      sync: false,
+      busy: false,
+      error: ''
     }
-  }
-
-  componentWillReceiveProps(nextProps) {
-    console.log(this.props, nextProps)
-  }
-
-  componentWillMount() {
+    this.token = ''
   }
 
   componentDidMount() {
+    if (this.state.managing) Taro.setNavigationBarTitle({ title: '微信关联' })
   }
 
   componentWillUnmount() {
+    this.closed = true
+    this.token = ''
   }
 
-  componentDidShow() {
+  config = {
+    navigationBarTitleText: 'GitHub 登录'
   }
 
-  componentDidHide() {
+  onTokenInput(event) {
+    this.token = event.detail.value.trim()
   }
 
-  handleClicked(value) {
-    this.setState({
-      current: value
-    })
+  onSyncChange(event) {
+    this.setState({ sync: event.detail.value })
   }
 
-  handleTokenChange (value) {
-    this.setState({
-      token: value
-    })
-  }
-
-  handleUsernameChange (value) {
-    this.setState({
-      username: value
-    })
-  }
-
-  handlePasswordChange (value) {
-    this.setState({
-      password: value
-    })
-  }
-
-  getUserInfo () {
-    const { current, token, username, password } = this.state
-    let authorization = ''
-    if (current === 0) {
-      if (token.length === 0) {
-        Taro.showToast({
-          title: 'Please input token',
-          icon: 'none'
-        })
-      } else {
-        authorization = 'token ' + token
-      }
-    } else {
-      if (username.length === 0) {
-        Taro.showToast({
-          title: 'Please input username',
-          icon: 'none'
-        })
-      } else if (password.length === 0) {
-        Taro.showToast({
-          title: 'Please input password',
-          icon: 'none'
-        })
-      } else {
-        authorization = 'Basic ' + base64_encode(username + ':' + password)
-      }
+  async submit(action) {
+    if (this.pending) return
+    const { managing, sync } = this.state
+    const restoring = action === 'restore'
+    const removing = action === 'remove'
+    const saving = !restoring && !removing && (managing || sync)
+    const local = Taro.getStorageSync('Authorization') || ''
+    let token = managing ? local.replace(/^token /, '') : this.token
+    if (!restoring && !removing && !token) {
+      this.setState({ error: '请先输入 GitHub Token。' })
+      return
     }
 
-    if (authorization.length !== 0) {
-      Taro.setStorageSync('Authorization', authorization)
-      Taro.showLoading({title: GLOBAL_CONFIG.LOADING_TEXT})
-      userAction.getUserInfo().then((res)=>{
-        Taro.hideLoading()
-        if (res.statusCode !== HTTP_STATUS.SUCCESS) {
-          Taro.showToast({
-            title: res.data.message,
-            icon: 'none'
-          })
-          Taro.setStorageSync('Authorization', '')
-        } else {
-          Taro.eventCenter.trigger('login_success')
-          Taro.setStorageSync('login', res.data.login)
-          Taro.setStorageSync('myId', res.data.id)
-          Taro.navigateBack()
+    this.pending = true
+    this.setState({ busy: true, error: '' })
+    let failure = '微信服务暂时不可用，请稍后重试或直接用 Token 登录。'
+    try {
+      if (saving || removing) {
+        const answer = await Taro.showModal({
+          title: removing ? '删除微信关联？' : '关联当前微信？',
+          content: removing
+            ? '将删除当前微信保存的 GitHub Token，已登录的设备仍可使用。'
+            : 'Token 会加密保存到云端，并替换当前微信之前保存的 Token。同一微信可在其他设备恢复登录。',
+          confirmText: removing ? '删除' : '保存',
+          confirmColor: removing ? '#ef5350' : '#07834b'
+        })
+        if (!answer.confirm || this.closed) return
+      }
+      if (removing) {
+        failure = '未能确认删除成功，请稍后重试。'
+        await removeToken()
+        if (this.closed) return
+        Taro.showToast({ title: '已删除云端副本', icon: 'none' })
+        return
+      }
+      if (restoring) token = await restoreToken()
+      if (this.closed) return
+      failure = '无法连接 GitHub，请检查网络后重试。'
+      const user = await verifyToken(token)
+      if (this.closed) return
+      if (local !== (Taro.getStorageSync('Authorization') || '')) {
+        this.setState({ error: '登录状态已变化，请返回后重试。' })
+        return
+      }
+      if (!managing) startSession(token, user)
+      if (saving) {
+        try {
+          await saveToken(token)
+        } catch (error) {
+          if (this.closed) return
+          const reason = messages[error.message] || '未能确认云端保存成功，请稍后重试。'
+          if (managing) {
+            this.setState({ error: reason })
+          } else {
+            await Taro.showModal({
+              title: '本机已登录',
+              content: reason,
+              showCancel: false
+            })
+            if (!this.closed) Taro.navigateBack()
+          }
+          return
         }
-      })
+      }
+      if (!this.closed) {
+        if (saving) Taro.showToast({ title: '已关联微信', icon: 'success' })
+        Taro.navigateBack()
+      }
+    } catch (error) {
+      if (!this.closed) this.setState({ error: messages[error.message] || failure })
+    } finally {
+      this.pending = false
+      if (!this.closed) this.setState({ busy: false })
     }
   }
 
-  handleclickedTokenAddress() {
-    Taro.setClipboardData({
-      data: 'https://github.com/settings/tokens/new?scopes=repo,gist,write:packages,read:packages,delete:packages,admin:org,admin:public_key,admin:repo_hook,admin:org_hook,notification,user,delete_repo,write:discussion,admin:enterprise,workflow,admin:gpg_key&description=GitHubTop'
-    })
+  copyTokenAddress() {
+    Taro.setClipboardData({ data: 'https://github.com/settings/personal-access-tokens/new' })
   }
 
   render() {
-    const { current } = this.state
+    const { managing, login, busy, error, sync } = this.state
     return (
-      <View className='content'>
+      <ThemePage layout='content'>
         <View className='logo_bg'>
-          <Image mode='aspectFit'
-                 className='logo'
-                 src={require('../../assets/images/octocat.png')}/>
+          <Image mode='aspectFit' className='logo' src={require('../../assets/images/octocat.png')} />
         </View>
         <View className='login_content'>
-          <View className='switch_view'>
-            <View className={current === 0 ? 'selected_title' : 'normal_title'}
-                  onClick={this.handleClicked.bind(this, 0)}>
-              Token
-            </View>
-            <View className={current === 1 ? 'selected_title' : 'normal_title'}
-                  onClick={this.handleClicked.bind(this, 1)}>
-              Account
-            </View>
-          </View>
-          {current === 0 ?
-              <View className='input_view'>
-                <AtInput
-                  className='input_bar'
-                  name='token'
-                  title='Token:'
-                  type='text'
-                  placeholder='please input token'
-                  value={this.state.token}
-                  onChange={this.handleTokenChange.bind(this)} />
+          {managing ? (
+            <View className='title'>@{login}</View>
+          ) : (
+            <View>
+              <Input className='token_input' password maxlength={1024} disabled={busy}
+                placeholder='粘贴 GitHub Token' onInput={this.onTokenInput.bind(this)}
+              />
+              <View className='sync_row'>
+                <Text>关联当前微信</Text>
+                <Switch color='#07a45b' checked={sync} disabled={busy} onChange={this.onSyncChange.bind(this)} />
               </View>
-              : (<View className='input_view'>
-                <AtInput
-                  className='input_bar'
-                  name='username'
-                  title='Username:'
-                  type='text'
-                  placeholder='please input username'
-                  value={this.state.username}
-                  onChange={this.handleUsernameChange.bind(this)} />
-                <AtInput
-                  className='input_bar'
-                  name='password'
-                  title='Password:'
-                  type='password'
-                  placeholder='please input password'
-                  value={this.state.password}
-                  onChange={this.handlePasswordChange.bind(this)} />
-              </View>
-            )
-          }
-          <View className='login_button'
-                onClick={this.getUserInfo.bind(this)}>
-            Login
-          </View>
+            </View>
+          )}
+          {error && <View className='error'>{error}</View>}
+          <Button className='login_button' disabled={busy} onClick={this.submit.bind(this, 'login')}>
+            {managing ? '关联当前微信' : 'Token 登录'}
+          </Button>
+          {!managing && (
+            <Button className='wechat_button' disabled={busy} onClick={this.submit.bind(this, 'restore')}>
+              用微信恢复登录
+            </Button>
+          )}
+          {busy && <Text className='progress'>处理中…</Text>}
         </View>
         <View className='info_view'>
-          <Text className='info_text'>
-            1、由于小程序的限制，无法使用OAuth跳转认证，推荐使用Token认证方式；
-          </Text>
-          <Text className='info_text'>
-            2、Token及用户名密码仅用于GitHub Api权限校验，不会被上传服务器；
-          </Text>
-          <Text className='info_text'>
-            3、Token的生成方式请点击复制以下地址至浏览器打开，按照步骤即可生成Token
-          </Text>
-          <View onClick={this.handleclickedTokenAddress.bind(this)} className='token_address'>
-            https://github.com/settings/tokens/new
-          </View>
+          <Text>仅用 Token 登录时，凭证只保存在本机并用于访问 GitHub。</Text>
+          <Text>关联后，退出只清除本机登录信息。使用同一微信可恢复登录，恢复时会重新验证 Token。</Text>
+          {!managing && (
+            <View className='token_address' onClick={this.copyTokenAddress.bind(this)}>
+              复制 GitHub Token 创建地址
+            </View>
+          )}
+          <Button className='remove_button' disabled={busy} onClick={this.submit.bind(this, 'remove')}>
+            删除微信保存的 Token
+          </Button>
         </View>
-      </View>
+      </ThemePage>
     )
   }
 }
 
-const mapStateToProps = (state, ownProps) => {
-  return {}
-}
-export default connect(mapStateToProps)(Login)
+export default Login

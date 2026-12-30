@@ -2,6 +2,7 @@ import Taro, { Component } from '@tarojs/taro'
 import { View } from '@tarojs/components'
 import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import { AtTextarea, AtCheckbox } from 'taro-ui'
+import ThemePage from '../../components/common/themePage'
 import { HTTP_STATUS } from '../../constants/status'
 
 import api from '../../service/api'
@@ -11,9 +12,7 @@ import './addComment.less'
 class AddComment extends Component {
 
   config = {
-    navigationBarTitleText: 'Comment',
-    navigationBarBackgroundColor: '#ef5350',
-    navigationBarTextStyle: 'white'
+    navigationBarTitleText: 'Comment'
   }
 
   constructor(props) {
@@ -97,7 +96,7 @@ class AddComment extends Component {
 
   render() {
     return (
-      <View className='content'>
+      <ThemePage layout='content'>
         <View className='issue_comment'>
           <AtTextarea
             className='input_comment'
@@ -119,7 +118,7 @@ class AddComment extends Component {
         <View className='submit' onClick={this.handleSubmit.bind(this)}>
           提交
         </View>
-      </View>
+      </ThemePage>
 
     )
   }

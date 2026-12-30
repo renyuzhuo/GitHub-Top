@@ -25,7 +25,7 @@ export default class RepoItem extends Component {
     return (
       <View className='content'>
         <View className='repo_title_view'>
-          <AtIcon prefixClass='ion' value='md-bookmarks' size='25' color='#333'/>
+          <AtIcon prefixClass='ion' value='md-bookmarks' size='25' color='var(--text)' />
           <View className='repo_title'>{item.full_name}</View>
         </View>
         <View className='repo_desc'>{item.description || 'no description'}</View>
@@ -34,21 +34,21 @@ export default class RepoItem extends Component {
           {
             item.language !=null && item.language.length > 0 &&
             <View className='repo_number_item'>
-              <AtIcon prefixClass='ion' value='ios-radio-button-on' size='16' color='#7f7f7f' />
+              <AtIcon prefixClass='ion' value='ios-radio-button-on' size='16' color='var(--muted)' />
               <View className='repo_number_title'>{item.language}</View>
             </View>
           }
           {
             item.stargazers_count > 0 &&
             <View className='repo_number_item'>
-              <AtIcon prefixClass='ion' value='ios-star' size='16' color='#7f7f7f'/>
+              <AtIcon prefixClass='ion' value='ios-star' size='16' color='var(--muted)' />
               <View className='repo_number_title'>{item.stargazers_count}</View>
             </View>
           }
           {
             item.forks_count > 0 &&
             <View className='repo_number_item'>
-              <AtIcon prefixClass='ion' value='ios-git-network' size='16' color='#7f7f7f'/>
+              <AtIcon prefixClass='ion' value='ios-git-network' size='16' color='var(--muted)' />
               <View className='repo_number_title'>{item.forks_count}</View>
             </View>
           }

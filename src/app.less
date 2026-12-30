@@ -1,5 +1,71 @@
 page {
+  --surface: #fff;
+  --header: #ef5350;
+  --text: #333;
+  --muted: #7f7f7f;
+  --secondary: #666;
+  --accent: #ef5350;
+  --field: #f7f7f7;
   background-color: #f8f8f9;
+}
+
+.theme-page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  background-color: #f8f8f9;
+
+  &.theme-dark {
+    --surface: #1b1e22;
+    --header: #15171a;
+    --text: #e6e9ed;
+    --muted: #a9b2bd;
+    --secondary: #c3cbd5;
+    --accent: #ff8580;
+    --accent-soft: #42272a;
+    --field: #292e35;
+    --subtle: #22272d;
+    --divider: #393f47;
+    --link: #79b8ff;
+    --logo-filter: drop-shadow(0 0 2px #a9b2bd);
+    --tab-active: var(--accent);
+    --tab-inactive: var(--muted);
+    --readme-ink: var(--text);
+    --readme-muted: var(--muted);
+    --readme-field: var(--field);
+    --readme-accent: var(--accent);
+    --quote-border: #586575;
+    --mark-text: #ffe4a0;
+    --mark-bg: #56411e;
+    --code-keyword: #ff938a;
+    --code-title: #d2a8ff;
+    --code-string: #a5d6ff;
+    --code-addition: #193b2e;
+    background-color: #101214;
+    color: var(--text);
+
+    .account_bg {
+      visibility: hidden;
+    }
+
+    // Taro UI loads its own class rules after app.wxss.
+    .at-input, .at-textarea, .at-checkbox, .at-list, .at-list__item {
+      color: var(--text);
+      background-color: var(--surface);
+    }
+
+    .at-textarea, .at-checkbox::after, .at-list::after, .at-list__item::after {
+      border-color: var(--divider);
+    }
+
+    .at-checkbox__option:active, .at-list__item:active {
+      background-color: var(--field);
+    }
+
+    .at-list__item .item-content__info-note, .at-activity-indicator__content,
+    .input-placeholder, .at-input .placeholder, .at-textarea .placeholder {
+      color: var(--muted);
+    }
+  }
 }
 
 .index {

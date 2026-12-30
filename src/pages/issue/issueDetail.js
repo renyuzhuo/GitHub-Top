@@ -2,6 +2,7 @@ import Taro, { Component } from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
 import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import { AtIcon, AtButton } from 'taro-ui'
+import ThemePage from '../../components/common/themePage'
 import IssueCommentItem from '../../components/account/issueCommentItem'
 import Markdown from '../../components/repo/markdown'
 
@@ -16,8 +17,6 @@ class IssueDetail extends Component {
 
   config = {
     navigationBarTitleText: 'Issue Detail',
-    navigationBarBackgroundColor: '#ef5350',
-    navigationBarTextStyle: 'white',
     enablePullDownRefresh: true
   }
 
@@ -130,9 +129,9 @@ class IssueDetail extends Component {
 
   render() {
     const { issue, comments, refresh_status } = this.state
-    if (!issue) return <View />
+    if (!issue) return <ThemePage />
     return (
-      <View className='content'>
+      <ThemePage layout='content'>
         <View className='title_view'>
           <Text className='title'>{'#' + issue.number + ' ' + issue.title}</Text>
           {
@@ -169,7 +168,7 @@ class IssueDetail extends Component {
             size='40'
             color='#fff' />
         </View>
-      </View>
+      </ThemePage>
     )
   }
 }

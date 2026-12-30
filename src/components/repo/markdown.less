@@ -1,7 +1,6 @@
 /**引入主题样式**/
 @import '../towxml/style/main.wxss';
 @import '../towxml/style/theme/light.wxss';
-@import '../towxml/style/theme/dark.wxss';
 
 .loading {
   display: flex;
@@ -22,6 +21,44 @@
 .text {
   align-self: center;
   text-align: center;
-  color: #ef5350;
+  color: var(--accent);
   font-size: 30px;
+}
+
+// Towxml stores h2w-light in parsed and cached documents.
+.h2w-light {
+  color: var(--text);
+  background-color: var(--surface);
+
+  .h2w__h1, .h2w__h2 { border-color: var(--divider, #eee); }
+  .h2w__th, .h2w__td, .h2w__blockquote { border-color: var(--divider, #dfe2e5); }
+  .h2w__table .h2w__tr:nth-child(2n) { background: var(--subtle, #fbfcfd); }
+  .audioForH2w { background: var(--subtle, #f1f1f1); }
+  .h2w__thead .h2w__tr { background: var(--readme-field, #f6f8fa); }
+  .h2w__hr { background: var(--readme-field, #eee); }
+  .h2w__a { color: var(--link, #1aad16); border-color: var(--link, #b9d9b8); }
+  .h2w__mark { color: var(--mark-text, black); background: var(--mark-bg, yellow); }
+  .h2w__code, .h2w__pre {
+    color: var(--readme-ink, inherit);
+    background: var(--subtle, #f6f8fa);
+    border-color: var(--divider, #eaedf0);
+  }
+
+  .hljs { color: var(--text); background: var(--subtle, #f8f8f8); }
+  .hljs-comment, .hljs-quote { color: var(--readme-muted, #998); }
+  .hljs-meta { color: var(--readme-muted, #999); }
+  .hljs-keyword, .hljs-selector-tag { color: var(--code-keyword, #333); }
+  .hljs-literal { color: var(--code-keyword, #008080); }
+  .hljs-tag, .hljs-name { color: var(--code-keyword, #000080); }
+  .hljs-title, .hljs-section, .hljs-selector-id { color: var(--code-title, #900); }
+  .hljs-type, .hljs-class .hljs-title { color: var(--code-title, #458); }
+  .hljs-built_in, .hljs-builtin-name { color: var(--code-title, #0086b3); }
+  .hljs-number, .hljs-variable, .hljs-template-variable, .hljs-tag .hljs-attr { color: var(--link, #008080); }
+  .hljs-attribute { color: var(--link, #000080); }
+  .hljs-symbol, .hljs-bullet { color: var(--link, #990073); }
+  .hljs-string, .hljs-doctag { color: var(--code-string, #d14); }
+  .hljs-regexp, .hljs-link { color: var(--code-string, #009926); }
+  .hljs-subst { color: var(--code-string, #333); }
+  .hljs-deletion { background: var(--accent-soft, #fdd); }
+  .hljs-addition { background: var(--code-addition, #dfd); }
 }

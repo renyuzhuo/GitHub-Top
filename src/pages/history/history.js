@@ -6,6 +6,7 @@ import { REFRESH_STATUS } from '../../constants/status'
 import { AtIcon } from 'taro-ui'
 import RepoItem from '../../components/account/repoItem'
 import LoadMore from '../../components/common/loadMore'
+import ThemePage from '../../components/common/themePage'
 import Empty from '../../components/index/empty'
 
 import api from '../../service/api'
@@ -16,8 +17,6 @@ class Index extends Component {
 
   config = {
     navigationBarTitleText: 'History',
-    navigationBarBackgroundColor: '#ef5350',
-    navigationBarTextStyle: 'white',
     enablePullDownRefresh: true
   }
 
@@ -112,12 +111,12 @@ class Index extends Component {
       )
     })
     return (
-      <View>
+      <ThemePage>
         <View className='content'>
           <View className='search-bar-fixed'>
             <View className='content'>
               <View className='search-bar-bg'>
-                <AtIcon className='icon' value='search' size='18' color='#666' />
+                <AtIcon className='icon' value='search' size='18' color='var(--secondary)' />
                 <Input className='search-bar'
                   disabled='true'
                   placeholder='Search All GitHub'
@@ -131,7 +130,7 @@ class Index extends Component {
           repos && repos.length > 0 ? list : <Empty />
         }
         <LoadMore status={status}/>
-      </View>
+      </ThemePage>
     )
   }
 }

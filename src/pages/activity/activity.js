@@ -1,5 +1,6 @@
 import Taro, { Component } from '@tarojs/taro'
 import {Image, View} from '@tarojs/components'
+import ThemePage from '../../components/common/themePage'
 import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import { hasLogin } from '../../utils/common'
 import { HTTP_STATUS, REFRESH_STATUS } from '../../constants/status'
@@ -16,8 +17,6 @@ class Index extends Component {
 
   config = {
     navigationBarTitleText: 'Activity',
-    navigationBarBackgroundColor: '#ef5350',
-    navigationBarTextStyle: 'white',
     enablePullDownRefresh: true
   }
 
@@ -153,7 +152,7 @@ class Index extends Component {
   render () {
     const { list, refresh_status } = this.state
     return (
-      <View className='content'>
+      <ThemePage layout='content'>
         {
           list.length > 0 ? (
             list.map((item, index)=>{
@@ -166,7 +165,7 @@ class Index extends Component {
           ) : <Empty />
         }
         <LoadMore status={refresh_status} />
-      </View>
+      </ThemePage>
     )
   }
 }

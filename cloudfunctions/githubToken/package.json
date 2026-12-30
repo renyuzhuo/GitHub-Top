@@ -1,0 +1,10 @@
+{
+  "name": "github-token",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "dependencies": {
+    "tweetnacl": "1.0.3",
+    "wx-server-sdk": "4.0.3"
+  }
+}

@@ -1,5 +1,6 @@
 import Taro, { Component } from '@tarojs/taro'
 import { View } from '@tarojs/components'
+import ThemePage from '../../components/common/themePage'
 import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import { REFRESH_STATUS } from '../../constants/status'
 import RepoItem from '../../components/account/repoItem'
@@ -13,8 +14,6 @@ class StarredRepo extends Component {
 
   config = {
     navigationBarTitleText: 'Starred Repos',
-    navigationBarBackgroundColor: '#ef5350',
-    navigationBarTextStyle: 'white',
     enablePullDownRefresh: true
   }
 
@@ -125,10 +124,10 @@ class StarredRepo extends Component {
       )
     })
     return (
-      <View className='content'>
+      <ThemePage layout='content'>
         {dataList.length > 0 ? itemList : <Empty />}
         <LoadMore status={refresh_status} />
-      </View>
+      </ThemePage>
     )
   }
 }

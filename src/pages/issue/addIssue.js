@@ -2,6 +2,7 @@ import Taro, { Component } from '@tarojs/taro'
 import { View } from '@tarojs/components'
 import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import { AtInput, AtTextarea, AtCheckbox } from 'taro-ui'
+import ThemePage from '../../components/common/themePage'
 import { HTTP_STATUS } from '../../constants/status'
 
 import api from '../../service/api'
@@ -11,9 +12,7 @@ import './addIssue.less'
 class AddIssue extends Component {
 
   config = {
-    navigationBarTitleText: 'Issue',
-    navigationBarBackgroundColor: '#ef5350',
-    navigationBarTextStyle: 'white'
+    navigationBarTitleText: 'Issue'
   }
 
   constructor(props) {
@@ -150,7 +149,7 @@ class AddIssue extends Component {
   render() {
     const { isShowCopyRepoJson } = this.state
     return (
-      <View className='content'>
+      <ThemePage layout='content'>
         <View className='issue_title'>
           <AtInput
             className='input_title'
@@ -200,7 +199,7 @@ class AddIssue extends Component {
         <View className='submit' onClick={this.handleSubmit.bind(this)}>
           提交
         </View>
-      </View>
+      </ThemePage>
     )
   }
 }

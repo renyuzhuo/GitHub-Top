@@ -82,6 +82,10 @@ export default class Painter extends Component {
                   }
                 }
               })
+            },
+            complete() {
+              // 已授权则直接进行保存图片
+              that.saveImage(filePath)
             }
           })
         } else {

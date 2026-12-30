@@ -1,3 +1,10 @@
+.readme-file {
+  min-height: 100vh;
+  background: var(--surface);
+  box-sizing: border-box;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
 .content {
   display: flex;
   flex-direction: column;
@@ -12,7 +19,7 @@
   margin-top: 20px;
   border-radius: 10px;
   box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.05);
-  background-color: #fff;
+  background-color: var(--surface);
 
   .md {
     margin: 20px 20px;

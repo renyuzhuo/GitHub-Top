@@ -2,13 +2,12 @@ import Taro, { Component } from '@tarojs/taro'
 import { View, Text, Button, Navigator } from '@tarojs/components'
 import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import { AtIcon } from 'taro-ui'
-import { base64_decode } from '../../utils/base64'
+import ThemePage from '../../components/common/themePage'
 import { hasLogin } from '../../utils/common'
-import { HTTP_STATUS, REFRESH_STATUS } from '../../constants/status'
+import { HTTP_STATUS } from '../../constants/status'
 import { NAVIGATE_TYPE } from '../../constants/navigateType'
-import Markdown from '../../components/repo/markdown'
+import Readme from '../../components/repo/readme'
 import Painter from '../../components/repo/painter'
-import LoadMore from '../../components/common/loadMore'
 
 import api from '../../service/api'
 
@@ -18,9 +17,7 @@ class Repo extends Component {
 
   config = {
     navigationBarTitleText: '',
-    enablePullDownRefresh: true,
-    navigationBarBackgroundColor: '#ef5350',
-    navigationBarTextStyle: 'white'
+    enablePullDownRefresh: true
   }
 
   constructor(props) {
@@ -28,7 +25,7 @@ class Repo extends Component {
     this.state = {
       url: '',
       repo: null,
-      readme: null,
+      readmeUrl: null,
       hasStar: false,
       hasWatching: false,
       isShare: false,
@@ -70,6 +67,7 @@ class Repo extends Component {
   }
 
   onPullDownRefresh() {
+    this.setState({ readmeUrl: null })
     this.getRepo()
   }
 
@@ -112,7 +110,7 @@ class Repo extends Component {
     let that = this
     api.get(this.state.url).then((res) => {
       if (res.statusCode === HTTP_STATUS.SUCCESS) {
-        let baseUrl = 'https://raw.githubusercontent.com/' + res.data.full_name + '/master/'
+        const branch = res.data.default_branch || 'HEAD'
         let project = res.data
         that.setState({
           repo: {
@@ -132,9 +130,9 @@ class Repo extends Component {
               type: project.owner.type
             }
           },
-          baseUrl: baseUrl
+          readmeUrl: '/repos/' + project.full_name + '/readme',
+          baseUrl: 'https://raw.githubusercontent.com/' + project.full_name + '/' + branch + '/'
         }, () => {
-          that.getReadme()
           that.checkStarring()
         })
       } else {
@@ -143,39 +141,11 @@ class Repo extends Component {
           title: res.data.message
         })
       }
+    }).catch(() => {
+      Taro.showToast({ icon: 'none', title: '项目加载失败，请下拉重试' })
+    }).then(() => {
       Taro.stopPullDownRefresh()
       Taro.hideLoading()
-    })
-  }
-
-  getReadme() {
-    const { repo } = this.state
-    if (!repo) {
-      return
-    }
-    let url = '/repos/' + repo.full_name + '/readme'
-    let that = this
-    api.get(url).then((res) => {
-      console.log(res.data)
-      let readme = res.data.content
-      if (readme) {
-        let con = base64_decode(readme)
-        if (con.length > 3500) {
-          con = con.slice(0, 3000) + '\n\n---\n**README 过长，由于内存会占用过多，小程序闪退，因此无法完全显示，仅显示前 3000 字符。\n如仍需查看，请到上面 Code 中查看 README 文件。 😞**\n*—— By GitHub Top*'
-          this.setState({
-            readme: con
-          })
-        } else {
-          this.setState({
-            readme: con
-          })
-        }
-
-      } else {
-        this.setState({
-          readme: null
-        })
-      }
     })
   }
 
@@ -535,10 +505,10 @@ class Repo extends Component {
   }
 
   render() {
-    const { repo, hasStar, isShare, readme, isShowIssues, posterData, isShowCopyRepoJson } = this.state
+    const { repo, hasStar, isShare, readmeUrl, baseUrl, isShowIssues, posterData, isShowCopyRepoJson } = this.state
 
     return (
-      <View className='content'>
+      <ThemePage layout='content'>
         <View className='repo_bg_view'>
           <Text className='repo_info_title'>{repo ? repo.name : '获取信息中...'}</Text>
           {
@@ -557,18 +527,19 @@ class Repo extends Component {
         <View className='repo_number_view'>
           <View className='repo_number_item_view'>
             <View className='repo_number_item'>
-              <AtIcon prefixClass='ion' value='ios-eye' size='25' color='#333' />
+              <AtIcon prefixClass='ion' value='ios-eye' size='25' color='var(--text)' />
               <Text className='repo_number_title'>{repo ? repo.watch : 0}</Text>
             </View>
             <View className='repo_number_item' onClick={this.handleStar.bind(this)}>
               <AtIcon prefixClass='ion'
                 value={hasStar ? 'ios-star' : 'ios-star-outline'}
                 size='25'
-                color={hasStar ? '#333' : '#333'} />
+                color='var(--text)'
+              />
               <Text className='repo_number_title'>{repo ? repo.star : 0}</Text>
             </View>
             <View className='repo_number_item' onClick={this.handleFork.bind(this)}>
-              <AtIcon prefixClass='ion' value='ios-git-network' size='25' color='#333' />
+              <AtIcon prefixClass='ion' value='ios-git-network' size='25' color='var(--text)' />
               <Text className='repo_number_title'>{repo ? repo.forks : 0}</Text>
             </View>
           </View>
@@ -577,21 +548,21 @@ class Repo extends Component {
               <Button className='action_button'
                 openType='share'
                 onClick={this.onClickedActionButton.bind(this, 0)}>
-                <AtIcon prefixClass='ion' value='ios-share-alt' size='25' color='#333' />
+                <AtIcon prefixClass='ion' value='ios-share-alt' size='25' color='var(--text)' />
                 <Text className='action_button_title'>Share</Text>
               </Button>
             </View>
             <View className='repo_share_item'>
               <Button className='action_button'
                 onClick={this.onClickedActionButton.bind(this, 1)}>
-                <AtIcon prefixClass='ion' value='md-images' size='22' color='#333' />
+                <AtIcon prefixClass='ion' value='md-images' size='22' color='var(--text)' />
                 <Text className='action_button_title'>Save</Text>
               </Button>
             </View>
             <View className='repo_share_item'>
               <Button className='action_button'
                 onClick={this.onClickedActionButton.bind(this, 2)}>
-                <AtIcon prefixClass='ion' value='ios-link' size='23' color='#333' />
+                <AtIcon prefixClass='ion' value='ios-link' size='23' color='var(--text)' />
                 <Text className='action_button_title'>Copy</Text>
               </Button>
             </View>
@@ -602,12 +573,12 @@ class Repo extends Component {
             <View className='list_title'>Author</View>
             <View className='list_content'>
               <Text className='list_content_title'>{repo.owner.login}</Text>
-              <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='#7f7f7f' />
+              <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='var(--muted)' />
             </View>
           </View>
           <View className='repo_info_list' onClick={this.handleNavigate.bind(this, NAVIGATE_TYPE.REPO_CONTENT_LIST)}>
             <View className='list_title'>Code</View>
-            <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='#7f7f7f' />
+            <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='var(--muted)' />
           </View>
           {
             repo && repo.homepage &&
@@ -635,32 +606,32 @@ class Repo extends Component {
                   repo.issue > 0 &&
                   <View className='tag'>{repo.issue}</View>
                 }
-                <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='#7f7f7f' />
+                <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='var(--muted)' />
               </View>
             </View>
           }
           <View className='repo_info_list' onClick={this.handleNavigate.bind(this, NAVIGATE_TYPE.REPO_EVENTS_LIST)}>
             <View className='list_title'>Events</View>
-            <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='#7f7f7f' />
+            <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='var(--muted)' />
           </View>
           <View className='repo_info_list' onClick={this.handleNavigate.bind(this, NAVIGATE_TYPE.REPO_CONTRIBUTORS_LIST)}>
             <View className='list_title'>Contributors</View>
-            <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='#7f7f7f' />
+            <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='var(--muted)' />
           </View>
           {
             isShowCopyRepoJson &&
             <View className='repo_info_list' onClick={this.onClickCopyJson.bind(this)}>
               <View className='list_title'>Copy Json</View>
-              <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='#7f7f7f' />
+              <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='var(--muted)' />
             </View>
           }
         </View>
         {
-          readme &&
-          <View className='markdown'>
+          readmeUrl &&
+          <View id='readme' className='markdown'>
             <Text className='md_title'>README</Text>
             <View className='repo_md'>
-              <Markdown md={readme} />
+              <Readme url={readmeUrl} base={baseUrl} />
             </View>
           </View>
         }
@@ -677,8 +648,7 @@ class Repo extends Component {
         {
           posterData && <Painter style='position:fixed;top:-9999rpx' data={posterData} save onPainterFinished={this.onPainterFinished.bind(this)} />
         }
-        <LoadMore status={REFRESH_STATUS.NO_MORE_DATA} />
-      </View>
+      </ThemePage>
     )
   }
 }

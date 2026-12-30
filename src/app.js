@@ -1,25 +1,27 @@
 import '@tarojs/async-await'
 import Taro, { Component } from '@tarojs/taro'
 import { Provider } from '@tarojs/redux'
-import { get as getGlobalData, set as setGlobalData } from './utils/global_data'
-
-import Index from './pages/hot'
+import Index from './pages/trending/trending'
 
 import configStore from './store'
+import { initTheme } from './service/theme'
 
 import './app.less'
-import './assets/ionicons/css/ionicons.min.css'
+import './assets/ionicons/css/ionicons.subset.css'
 
 const store = configStore
 
 class App extends Component {
 
+  componentDidMount() {
+    initTheme()
+  }
+
   config = {
     pages: [
-      'pages/hot/hot',
+      'pages/trending/trending',
       'pages/top/top',
       'pages/history/history',
-      'pages/trending/trending',
       'pages/activity/activity',
       'pages/login/login',
 
@@ -50,20 +52,24 @@ class App extends Component {
 
       'pages/notification/notification',
       'pages/contact/contact',
+      'pages/hot/hot',
     ],
+    darkmode: true,
+    themeLocation: 'theme.json',
     window: {
-      backgroundTextStyle: 'dark',
-      navigationBarBackgroundColor: '#fff',
+      backgroundColor: '@pageBackground',
+      backgroundTextStyle: '@pullDownStyle',
+      navigationBarBackgroundColor: '@navigationBackground',
       navigationBarTitleText: 'GitHub Top',
-      navigationBarTextStyle: 'black'
+      navigationBarTextStyle: 'white'
     },
     tabBar: {
       list: [
         {
-          pagePath: 'pages/hot/hot',
-          text: 'Hot',
-          iconPath: './assets/images/tab_hot.png',
-          selectedIconPath: './assets/images/tab_hot_s.png'
+          pagePath: 'pages/trending/trending',
+          text: 'Trending',
+          iconPath: './assets/images/tab_trending.png',
+          selectedIconPath: './assets/images/tab_trending_s.png'
         },
         {
           pagePath: 'pages/top/top',
@@ -84,10 +90,10 @@ class App extends Component {
           selectedIconPath: './assets/images/tab_me_s.png'
         }
       ],
-      color: '#8a8a8a',
-      selectedColor: '#ef5350',
-      backgroundColor: '#ffffff',
-      borderStyle: 'white'
+      color: '@tabText',
+      selectedColor: '@tabSelected',
+      backgroundColor: '@tabBackground',
+      borderStyle: '@tabBorder'
     }
   }
 

@@ -12,13 +12,13 @@
   justify-content: space-around;
   align-items: center;
   height: 80px;
-  background-color: #ef5350;
+  background-color: var(--header);
   padding: 0 20px;
   box-sizing: border-box;
 }
 
 .item-select {
-  color: #ffffff;
+  color: var(--tab-active, #fff);
   font-size: 32px;
   font-weight: bold;
   display: flex;
@@ -30,7 +30,7 @@
 }
 
 .item-underline-select {
-  background: #ffffff;
+  background: var(--tab-active, #fff);
   height: 5px;
   width: 30px;
   position: relative;
@@ -38,7 +38,7 @@
 }
 
 .item-unselect {
-  color: #ebd3d3;
+  color: var(--tab-inactive, #ebd3d3);
   font-size: 32px;
   font-weight: bold;
   display: flex;
@@ -50,7 +50,7 @@
 }
 
 .item-underline-unselect {
-  background: #ef5350;
+  background: transparent;
   height: 5px;
   width: 30px;
   position: relative;

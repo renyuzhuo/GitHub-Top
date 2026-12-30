@@ -1,5 +1,6 @@
 import Taro, { Component } from '@tarojs/taro'
 import { View } from '@tarojs/components'
+import ThemePage from '../../components/common/themePage'
 import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 
 import SearchBar from '../../components/search/searchBar'
@@ -10,9 +11,7 @@ import './index.less'
 class Index extends Component {
 
   config = {
-    navigationBarTitleText: 'Search',
-    navigationBarBackgroundColor: '#ef5350',
-    navigationBarTextStyle: 'white'
+    navigationBarTitleText: 'Search'
   }
 
   constructor(props) {
@@ -108,7 +107,7 @@ class Index extends Component {
     render () {
     const { history } = this.state
     return (
-      <View className='content'>
+      <ThemePage layout='content'>
         <View className='search-bar-fixed'>
           <SearchBar onClickSearch={this.onClickSearch.bind(this)} />
         </View>
@@ -121,7 +120,7 @@ class Index extends Component {
             <View className='clear' onClick={this.clear_history.bind(this)}>Clear All</View>
           </View>
         }
-      </View>
+      </ThemePage>
     )
   }
 }
