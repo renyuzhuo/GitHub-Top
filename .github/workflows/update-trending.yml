@@ -1,0 +1,52 @@
+name: Update GitHub Trending
+
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Preview without writing, initialize once, or refresh the existing Issue'
+        type: choice
+        required: true
+        default: preview
+        options: [preview, initialize, update]
+  push:
+    branches: [develop]
+    paths: ['.github/workflows/update-trending.yml']
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: trending-daily
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'renyuzhuo/GitHub-Top' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Test parser and publishing rules
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --disable-pip-version-check beautifulsoup4==4.13.4
+          .venv/bin/python -m unittest discover -s tests -p 'test_trending.py'
+      - name: Read daily rankings and verify the snapshot
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TRENDING_ISSUE_NUMBER: ${{ vars.TRENDING_ISSUE_NUMBER }}
+          MODE: ${{ inputs.mode || (github.event_name == 'push' && 'initialize') || 'update' }}
+        run: .venv/bin/python scripts/update_trending.py --mode "$MODE"
+      - name: Archive previous snapshot
+        if: always() && hashFiles('previous-trending.json') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: previous-trending-${{ github.run_attempt }}
+          path: previous-trending.json
+          retention-days: 7
