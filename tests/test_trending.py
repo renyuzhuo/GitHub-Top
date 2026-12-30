@@ -1,6 +1,7 @@
 import json
 import os
 import unittest
+from datetime import datetime, timezone
 from unittest.mock import patch
 from urllib.error import HTTPError
 
@@ -58,6 +59,43 @@ class PublicationTests(unittest.TestCase):
         env = patch.dict(os.environ, {"TRENDING_ISSUE_NUMBER": ""})
         env.start()
         self.addCleanup(env.stop)
+
+    @patch.object(job, "api")
+    def test_hourly_check_recovers_missed_window(self, api):
+        api.return_value = [self.issue]
+        def at(hour, minute=21):
+            return datetime(2026, 12, 30, hour, minute, tzinfo=timezone.utc)
+        # 08:17 is fresh for both checks, but not for the next window.
+        self.assertTrue(job.already_updated(at(8)))
+        self.assertTrue(job.already_updated(at(9)))
+        self.assertFalse(job.already_updated(at(10, 0)))
+        self.assertFalse(job.already_updated(at(11)))
+        self.issue["body"] = json.dumps(board(hour=10))
+        self.assertTrue(job.already_updated(at(11)))
+        with self.assertRaises(ValueError):
+            job.already_updated(at(10, 1))
+        api.return_value = []
+        with self.assertRaises(ValueError):
+            job.already_updated(at(11))
+
+    @patch.object(job, "request")
+    @patch.object(job, "already_updated", return_value=True)
+    def test_fresh_schedule_skips_fetch_and_write(self, check, request):
+        with patch("sys.argv", ["job", "--mode", "scheduled"]), patch.object(job, "report"):
+            job.main()
+        check.assert_called_once()
+        request.assert_not_called()
+
+    @patch.object(job, "publish", return_value=42)
+    @patch.object(job, "request", return_value=cards())
+    @patch.object(job, "already_updated", return_value=False)
+    def test_stale_schedule_updates_without_creating(self, check, request, publish):
+        with patch("sys.argv", ["job", "--mode", "scheduled"]), patch.object(job, "report"):
+            job.main()
+        check.assert_called_once()
+        request.assert_called_once_with(job.SOURCE)
+        publish.assert_called_once()
+        self.assertFalse(publish.call_args.args[1])
 
     @patch.object(job, "api")
     def test_init_and_readback(self, api):

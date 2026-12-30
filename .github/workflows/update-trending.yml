@@ -1,8 +1,10 @@
 name: Update GitHub Trending
+run-name: Trending · ${{ github.event_name }} · ${{ inputs.mode || 'update' }}
 
 on:
   schedule:
-    - cron: '17 */2 * * *'
+    # Check hourly. The second check recovers a missed or failed two-hour slot.
+    - cron: '21 * * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -13,7 +15,10 @@ on:
         options: [preview, initialize, update]
   push:
     branches: [develop]
-    paths: ['.github/workflows/update-trending.yml']
+    paths:
+      - .github/workflows/update-trending.yml
+      - scripts/update_trending.py
+      - tests/test_trending.py
 
 permissions:
   contents: read
@@ -25,7 +30,7 @@ concurrency:
 
 jobs:
   publish:
-    if: github.repository == 'renyuzhuo/GitHub-Top' && github.ref_name == github.event.repository.default_branch
+    if: github.repository == 'renyuzhuo/GitHub-Top' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -41,7 +46,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           TRENDING_ISSUE_NUMBER: ${{ vars.TRENDING_ISSUE_NUMBER }}
-          MODE: ${{ inputs.mode || (github.event_name == 'push' && 'initialize') || 'update' }}
+          MODE: ${{ github.event_name == 'schedule' && 'scheduled' || inputs.mode || 'update' }}
         run: .venv/bin/python scripts/update_trending.py --mode "$MODE"
       - name: Archive previous snapshot
         if: always() && hashFiles('previous-trending.json') != ''

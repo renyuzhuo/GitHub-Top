@@ -185,12 +185,28 @@ def report(message):
             print(message, file=out)
 
 
+def already_updated(now):
+    issue = find_issue()
+    if not issue:
+        raise ValueError("No Trending Issue. Run the initialize action first.")
+    fetched = datetime.strptime(previous_body(issue)["fetched_at"], "%Y-%m-%dT%H:%M:%SZ")
+    fetched = fetched.replace(tzinfo=timezone.utc)
+    if fetched > now:
+        raise ValueError("Trending Issue timestamp is in the future")
+    start = now.replace(hour=now.hour // 2 * 2, minute=0, second=0, microsecond=0)
+    return fetched >= start
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=["preview", "initialize", "update"], default="preview")
+    parser.add_argument("--mode", choices=["preview", "initialize", "update", "scheduled"], default="preview")
     args = parser.parse_args()
-    stage = "fetch"
+    stage = "schedule check"
     try:
+        if args.mode == "scheduled" and already_updated(datetime.now(timezone.utc)):
+            report("Skipped: Trending is already up to date for this two-hour window.")
+            return
+        stage = "fetch"
         html = request(SOURCE)
         stage = "parse"
         board = snapshot(parse_trending(html))
