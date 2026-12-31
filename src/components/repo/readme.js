@@ -8,7 +8,8 @@ import './readme.less'
 export default class Readme extends Component {
   static propTypes = {
     url: PropTypes.string.isRequired,
-    base: PropTypes.string
+    base: PropTypes.string,
+    revision: PropTypes.number
   }
 
   constructor(props) {
@@ -21,7 +22,9 @@ export default class Readme extends Component {
   }
 
   componentWillReceiveProps(next) {
-    if (next.url !== this.props.url || next.base !== this.props.base) this.load(next)
+    if (next.url !== this.props.url || next.base !== this.props.base || next.revision !== this.props.revision) {
+      this.load(next)
+    }
   }
 
   componentWillUnmount() {
@@ -38,7 +41,7 @@ export default class Readme extends Component {
   load({ url, base }) {
     this.cancel()
     this.setState({ status: 'loading', data: null, plain: '', page: 0, total: 0 })
-    const task = api.baseOptions({ url, raw: true })
+    const task = api.baseOptions({ url, raw: true, auth: 'optional' })
     this.request = task
     task.then(res => {
       if (this.request !== task) return

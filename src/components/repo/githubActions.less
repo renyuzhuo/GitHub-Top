@@ -1,0 +1,29 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.repo-numbers {
+  display: flex;
+  justify-content: space-around;
+  margin: 30px 0;
+}
+
+.repo-stat {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  font-size: 34px;
+  color: var(--text);
+
+  .stat-label {
+    font-size: 24px;
+    color: var(--muted);
+  }
+
+  &.busy {
+    opacity: .55;
+  }
+}

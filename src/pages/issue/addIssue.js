@@ -1,19 +1,20 @@
 import Taro, { Component } from '@tarojs/taro'
 import { View } from '@tarojs/components'
-import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import { AtInput, AtTextarea, AtCheckbox } from 'taro-ui'
+import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import ThemePage from '../../components/common/themePage'
-import { HTTP_STATUS } from '../../constants/status'
-
-import api from '../../service/api'
+import { request } from '../../service/api'
+import { issueBody, PICK_REPO } from '../../service/picks'
+import { repoName } from '../../service/repository'
+import { errorMessage, requireLogin } from '../../utils/feedback'
 
 import './addIssue.less'
 
-class AddIssue extends Component {
+function canPublishPick(repo) {
+  return repo === PICK_REPO && Taro.getStorageSync('myId') === 7275046
+}
 
-  config = {
-    navigationBarTitleText: 'Issue'
-  }
+class AddIssue extends Component {
 
   constructor(props) {
     super(props)
@@ -25,9 +26,7 @@ class AddIssue extends Component {
       checkedList: checkedList ? checkedList : ['open'],
       checkedListHot: [],
       checkedListTop: [],
-      isHot: false,
-      isTop: false,
-      isShowCopyRepoJson: Taro.getStorageSync('myId') === 7275046
+      canPublish: false
     }
 
     this.checkboxOption = [{
@@ -44,24 +43,17 @@ class AddIssue extends Component {
     }]
   }
 
-  componentWillReceiveProps(nextProps) {
-  }
-
   componentWillMount() {
-    let params = this.$router.params
+    const repo = repoName(this.$router.params.repo)
     this.setState({
-      repo: params.repo
+      repo,
+      canPublish: canPublishPick(repo)
     })
   }
 
-  componentDidMount() {
+  config = {
+    navigationBarTitleText: 'Issue'
   }
-
-  componentWillUnmount() { }
-
-  componentDidShow() { }
-
-  componentDidHide() { }
 
   handleChange(value) {
     this.setState({
@@ -75,55 +67,50 @@ class AddIssue extends Component {
     })
   }
 
-  handleSubmit() {
-    const { title, comment, checkedList, checkedListHot, checkedListTop } = this.state
-    if (title.length === 0) {
-      Taro.showToast({
-        title: 'Please input title',
-        icon: 'none'
-      })
-    } else {
-      Taro.showLoading({ title: GLOBAL_CONFIG.LOADING_TEXT })
-      let url = '/repos/' + this.state.repo + '/issues'
-      let source = '[**提交自 GitHub Top 小程序**](https://github.com/renyuzhuo/GitHub-Top)'
-      let body = ''
-      if (comment.length > 0) {
-        if (checkedList.length === 0) {
-          body = comment
-        } else {
-          body = comment + '\n\n' + source
-        }
-      } else {
-        if (checkedList.length === 0) {
-          body = ''
-        } else {
-          body = source
-        }
-      }
-      let labels = []
-      if (checkedListHot.length > 0) {
-        labels.push('Hot')
-      }
-      if (checkedListTop.length > 0) {
-        labels.push('Top')
-      }
-      let params = {
-        title: title,
-        body: body,
-        labels: labels
-      }
-      api.post(url, params).then((res) => {
-        if (res.statusCode === HTTP_STATUS.CREATED) {
-          Taro.navigateBack()
-        } else {
-          Taro.showToast({
-            title: res.data.message,
-            icon: 'none'
-          })
-        }
-        Taro.hideLoading()
-      })
+  async handleSubmit() {
+    if (this.pending) return
+    const { repo, title, comment, checkedList, checkedListHot, checkedListTop } = this.state
+    if (!repo) {
+      Taro.showToast({ title: '仓库地址无效', icon: 'none' })
+      return
     }
+    if (!title.trim()) {
+      Taro.showToast({ title: '请输入标题', icon: 'none' })
+      return
+    }
+    const labels = []
+    if (checkedListHot.length) labels.push('Hot')
+    if (checkedListTop.length) labels.push('Top')
+    if (labels.length && !canPublishPick(repo)) {
+      Taro.showToast({ title: '当前账号无法发布推荐', icon: 'none' })
+      return
+    }
+    let body
+    try {
+      body = issueBody(comment, labels, checkedList.length > 0)
+    } catch (error) {
+      Taro.showToast({ title: '请检查推荐 JSON 和仓库地址', icon: 'none' })
+      return
+    }
+    if (!requireLogin()) return
+    this.pending = true
+    Taro.showLoading({ title: GLOBAL_CONFIG.LOADING_TEXT })
+    let message
+    try {
+      await request('/repos/' + repo + '/issues', {
+        method: 'POST', auth: 'required', data: { title, body, labels }, accept: [201]
+      })
+    } catch (error) {
+      message = errorMessage(error, '提交失败，请重试')
+    } finally {
+      Taro.hideLoading()
+    }
+    if (message) {
+      this.pending = false
+      Taro.showToast({ title: message, icon: 'none' })
+      return
+    }
+    Taro.navigateBack()
   }
 
   onChangeEnd(value) {
@@ -134,7 +121,6 @@ class AddIssue extends Component {
   }
 
   onChangeTop(value) {
-    let that = this
     this.setState({
       checkedListTop: value
     })
@@ -147,7 +133,8 @@ class AddIssue extends Component {
   }
 
   render() {
-    const { isShowCopyRepoJson } = this.state
+    const { canPublish, checkedListHot, checkedListTop } = this.state
+    const recommendation = checkedListHot.length || checkedListTop.length
     return (
       <ThemePage layout='content'>
         <View className='issue_title'>
@@ -165,7 +152,7 @@ class AddIssue extends Component {
         <View className='issue_comment'>
           <AtTextarea
             className='input_comment'
-            height={'300px'}
+            height='300px'
             count={false}
             maxlength={10000}
             value={this.state.comment}
@@ -174,13 +161,14 @@ class AddIssue extends Component {
           />
         </View>
         <View className='issue_comment'>
-          <AtCheckbox
-            options={this.checkboxOption}
-            selectedList={this.state.checkedList}
-            onChange={this.onChangeEnd.bind(this)}
-          />
+          {!recommendation &&
+            <AtCheckbox
+              options={this.checkboxOption}
+              selectedList={this.state.checkedList}
+              onChange={this.onChangeEnd.bind(this)}
+            />}
           {
-            isShowCopyRepoJson &&
+            canPublish &&
             <AtCheckbox
               options={this.checkboxOptionHot}
               selectedList={this.state.checkedListHot}
@@ -188,7 +176,7 @@ class AddIssue extends Component {
             />
           }
           {
-            isShowCopyRepoJson &&
+            canPublish &&
             <AtCheckbox
               options={this.checkboxOptionTop}
               selectedList={this.state.checkedListTop}

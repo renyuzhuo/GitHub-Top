@@ -6,27 +6,21 @@ import Markdown from '../../components/repo/markdown'
 import Readme from '../../components/repo/readme'
 import ThemePage from '../../components/common/themePage'
 
-import api from '../../service/api'
+import { request, requestError } from '../../service/api'
+import { errorMessage } from '../../utils/feedback'
 
 import './file.less'
 
 class File extends Component {
 
-  config = {
-    navigationBarTitleText: 'Code'
-  }
-
   constructor(props) {
     super(props)
     this.state = {
       file: null,
+      error: '',
       readmeBase: null,
       url: null
     }
-  }
-
-  componentWillReceiveProps (nextProps) {
-    console.log(this.props, nextProps)
   }
 
   componentWillMount() {
@@ -46,30 +40,27 @@ class File extends Component {
     }
   }
 
-  componentWillUnmount () { }
+  config = {
+    navigationBarTitleText: 'Code'
+  }
 
-  componentDidShow () { }
-
-  componentDidHide () { }
-
-  getFile() {
-    let that = this
+  async getFile() {
     const { url } = this.state
     Taro.showLoading({title: GLOBAL_CONFIG.LOADING_TEXT})
-    api.get(url).then((res)=>{
-      that.setState({
-        file: res.data
-      }, ()=>{
-        Taro.setNavigationBarTitle({
-          title: that.state.file.name
-        })
-      })
+    try {
+      const { data } = await request(url)
+      if (!data || !data.name || typeof data.content !== 'string') throw requestError('invalid')
+      this.setState({ file: data, error: '' })
+      Taro.setNavigationBarTitle({ title: data.name })
+    } catch (error) {
+      this.setState({ error: error.code === 'auth' ? '文件加载失败' : errorMessage(error, '文件加载失败') })
+    } finally {
       Taro.hideLoading()
-    })
+    }
   }
 
   render () {
-    const { file, url, readmeBase } = this.state
+    const { file, url, readmeBase, error } = this.state
     if (readmeBase) {
       return (
         <ThemePage>
@@ -83,6 +74,7 @@ class File extends Component {
     const md = file && file.content ? base64_decode(file.content) : ''
     return (
       <ThemePage layout='content'>
+        {error && <View onClick={this.getFile.bind(this)}>{error} · 点击重试</View>}
         {
           md.length > 0 &&
           <View className='markdown'>

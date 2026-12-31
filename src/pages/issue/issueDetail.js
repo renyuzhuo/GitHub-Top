@@ -1,176 +1,107 @@
 import Taro, { Component } from '@tarojs/taro'
 import { View, Text } from '@tarojs/components'
-import { GLOBAL_CONFIG } from '../../constants/globalConfig'
-import { AtIcon, AtButton } from 'taro-ui'
+import { AtIcon } from 'taro-ui'
 import ThemePage from '../../components/common/themePage'
 import IssueCommentItem from '../../components/account/issueCommentItem'
-import Markdown from '../../components/repo/markdown'
-
-import { REFRESH_STATUS } from '../../constants/status'
-import LoadMore from '../../components/common/loadMore'
-
-import api from '../../service/api'
-import './issueDetail.less'
 import IssueLabels from '../../components/account/issueLabels'
+import LoadMore from '../../components/common/loadMore'
+import Markdown from '../../components/repo/markdown'
+import { issueTarget, loadIssue, loadComments } from '../../service/issues'
+import { createPager, initialPage } from '../../utils/pagination'
 
-class IssueDetail extends Component {
+import './issueDetail.less'
+
+export default class IssueDetail extends Component {
+
+  constructor(props) {
+    super(props)
+    this.state = {
+      issue: null,
+      ...initialPage()
+    }
+  }
+
+  componentDidMount() {
+    this.target = issueTarget(this.$router.params.url, 'issue')
+    this.pager = createPager(page => this.loadPage(page), result => {
+      const section = this.pendingIssue ? 'Issue' : '评论'
+      this.setState({ ...result, error: result.error ? section + '：' + result.error : '' })
+    })
+    this.refreshIssue()
+  }
+
+  componentWillUnmount() {
+    this.pendingIssue = null
+    this.pager.dispose()
+  }
 
   config = {
     navigationBarTitleText: 'Issue Detail',
     enablePullDownRefresh: true
   }
 
-  constructor(props) {
-    super(props)
-    this.state = {
-      issue: null,
-      page: 1,
-      comments: [],
-      refresh_status: REFRESH_STATUS.NORMAL,
-    }
-  }
-
-  componentWillReceiveProps(nextProps) {
-    console.log(this.props, nextProps)
-  }
-
-  componentWillMount() {
-    let params = this.$router.params
-    this.setState({
-      url: params.url
-    })
-  }
-
-  componentDidMount() {
-    Taro.showLoading({ title: GLOBAL_CONFIG.LOADING_TEXT })
-    this.getIssue()
-  }
-
-  componentWillUnmount() { }
-
-  componentDidShow() { }
-
-  componentDidHide() { }
-
   onPullDownRefresh() {
-    let that = this
-    this.setState({
-      page: 1
-    }, () => {
-      that.getIssue()
-    })
+    this.refreshIssue(true)
   }
 
   onReachBottom() {
-    const { page, refresh_status } = this.state
-    if (refresh_status !== REFRESH_STATUS.NO_MORE_DATA) {
-      let that = this
-      this.setState({
-        page: page + 1
-      }, () => {
-        that.getComments()
-      })
-    }
+    this.pager.more()
   }
 
-  getComments() {
-    let that = this
-    const { url, page, comments } = this.state
-
-    if (page !== 1) {
-      that.setState({
-        refresh_status: REFRESH_STATUS.REFRESHING
-      })
-    }
-
-    let comments_url = url + '/comments'
-    let params = {
-      page: page,
-      per_page: GLOBAL_CONFIG.PER_PAGE
-    }
-    api.get(comments_url, params).then((res) => {
-      if (page === 1) {
-        that.setState({
-          comments: res.data
-        })
-      } else {
-        that.setState({
-          comments: comments.concat(res.data)
-        })
-      }
-      let status = res.data.length < GLOBAL_CONFIG.PER_PAGE ? REFRESH_STATUS.NO_MORE_DATA : REFRESH_STATUS.NORMAL
-      that.setState({
-        refresh_status: status
-      })
-      Taro.stopPullDownRefresh()
-      Taro.hideLoading()
-    })
+  refreshIssue(pullDown = false) {
+    // Only the current refresh may publish the Issue. A comment retry skips this step.
+    this.pendingIssue = {}
+    this.pager.refresh(pullDown)
   }
 
-  getIssue() {
-    const { url } = this.state
-    let that = this
-    api.get(url).then((res) => {
-      that.setState({
-        issue: res.data
-      }, () => {
-        that.getComments()
-      })
-      Taro.hideLoading()
-    })
+  async loadPage(page) {
+    const pending = this.pendingIssue
+    if (pending) {
+      const issue = await loadIssue(this.target)
+      if (pending !== this.pendingIssue) return
+      this.pendingIssue = null
+      this.setState({ issue })
+    }
+    return loadComments(this.target, page)
   }
 
   addComment() {
-    const { url } = this.state
+    if (!this.state.issue) return
     Taro.navigateTo({
-      url: '/pages/issue/addComment?url=' + encodeURI(url + '/comments')
+      url: '/pages/issue/addComment?url=' + this.target.path + '/comments'
     })
   }
 
   render() {
-    const { issue, comments, refresh_status } = this.state
-    if (!issue) return <ThemePage />
+    const { issue, items, status, error } = this.state
     return (
       <ThemePage layout='content'>
-        <View className='title_view'>
-          <Text className='title'>{'#' + issue.number + ' ' + issue.title}</Text>
-          {
-            issue.labels.length > 0 &&
-            <View className='labels'>
-              <IssueLabels items={issue.labels} />
-            </View>
-          }
-          {
-            issue.body.length > 0 ? (
+        {issue &&
+          <View className='title_view'>
+            <Text className='title'>{'#' + issue.number + ' ' + issue.title}</Text>
+            {issue.labels.length > 0 &&
+              <View className='labels'>
+                <IssueLabels items={issue.labels} />
+              </View>}
+            {issue.body ? (
               <View className='markdown'>
                 <View className='md'>
                   <Markdown md={issue.body} />
                 </View>
               </View>
             ) : (
-                <Text className='description'>
-                  no description
-              </Text>
-              )
-          }
-        </View>
-        {
-          comments.map((item, index) => {
-            return (
-              <IssueCommentItem item={item} key={item.id} />
-            )
-          })
-        }
-        <LoadMore status={refresh_status} />
-        <View className='add_comment' onClick={this.addComment.bind(this)}>
-          <AtIcon prefixClass='ion'
-            value='ios-add'
-            size='40'
-            color='#fff' />
-        </View>
+              <Text className='description'>no description</Text>
+            )}
+          </View>}
+        {items.map(item => (
+          <IssueCommentItem item={item} key={item.id} />
+        ))}
+        <LoadMore status={status} error={error} empty={!items.length} onMore={this.onReachBottom.bind(this)} />
+        {issue &&
+          <View className='add_comment' onClick={this.addComment.bind(this)}>
+            <AtIcon prefixClass='ion' value='ios-add' size='40' color='#fff' />
+          </View>}
       </ThemePage>
     )
   }
 }
-
-export default IssueDetail

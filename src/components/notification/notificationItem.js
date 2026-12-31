@@ -1,7 +1,8 @@
 import Taro, { Component } from '@tarojs/taro'
-import PropTypes from 'prop-types';
-import { View, Text } from '@tarojs/components'
-import { AtIcon } from 'taro-ui'
+import PropTypes from 'prop-types'
+import { View } from '@tarojs/components'
+import { repoPath } from '../../service/repository'
+import { issueTarget } from '../../service/issues'
 
 import './notificationItem.less'
 
@@ -14,28 +15,15 @@ export default class ContentListItem extends Component {
     item: null,
   }
 
-  onClickItem(e) {
-    e.stopPropagation()
+  onClickItem() {
     const { item } = this.props
-
-    console.log(item)
-
-    if (item.subject.type === 'Issue') {
-      const url = '/pages/issue/issueDetail?url=' + encodeURI(item.subject.url)
-      Taro.navigateTo({
-        url: url
-      })
-    } else {
-      const url = '/pages/repo/repo?url=' + encodeURI(item.repository.url)
-      Taro.navigateTo({
-        url: url
-      })
-    }
+    const issue = item.subject.type === 'Issue' && issueTarget(item.subject.url, 'issue')
+    const url = issue ? '/pages/issue/issueDetail?url=' + issue.path : repoPath(item.repository.url)
+    if (url) Taro.navigateTo({ url })
   }
 
   render() {
     const { item } = this.props
-    console.log(item)
     if (!item) return <View />
     return (
       <View className='content' onClick={this.onClickItem.bind(this)}>

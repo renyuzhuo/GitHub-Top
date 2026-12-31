@@ -1,98 +1,65 @@
 import Taro, { Component } from '@tarojs/taro'
 import { View } from '@tarojs/components'
 import ThemePage from '../../components/common/themePage'
-import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import { REFRESH_STATUS } from '../../constants/status'
 import Markdown from '../../components/repo/markdown'
 import LoadMore from '../../components/common/loadMore'
 
-import api from '../../service/api'
+import { request, requestError } from '../../service/api'
+import { errorMessage } from '../../utils/feedback'
 
 import '../repo/repo.less'
 import './hot.less'
 
-class Repo extends Component {
-
-  config = {
-    navigationBarTitleText: '',
-    enablePullDownRefresh: true
-  }
-
+export default class Hot extends Component {
   constructor(props) {
     super(props)
     this.state = {
-      readme: null
+      readme: null,
+      status: REFRESH_STATUS.REFRESHING,
+      error: ''
     }
   }
 
-  componentWillReceiveProps(nextProps) {
-  }
-
-  componentWillMount() {
-  }
-
   componentDidMount() {
-    Taro.showLoading({ title: GLOBAL_CONFIG.LOADING_TEXT })
     this.getReadme()
+  }
+
+  config = {
+    navigationBarTitleText: '今日热点',
+    enablePullDownRefresh: true
   }
 
   onPullDownRefresh() {
     this.getReadme()
   }
 
-  componentWillUnmount() { }
-
-  componentDidShow() { }
-
-  componentDidHide() { }
-
-  onPageScroll(e) {
-    Taro.setNavigationBarTitle({
-      title: "今日热点"
-    })
-  }
-
-  onShareAppMessage(obj) {
+  onShareAppMessage() {
     return {
       title: '今日热点',
       path: 'pages/hot/hot'
     }
   }
 
-  getReadme() {
-    let url = 'https://weibo.g.renyuzhuo.cn/hot.md'
-    api.get(url).then((res) => {
-      console.log(res)
-      console.log(res.data)
-      let readme = res.data
-      if (readme) {
-        let con = readme
-        this.setState({
-          readme: con
-        })
-      } else {
-        this.setState({
-          readme: null
-        })
-      }
-      Taro.hideLoading()
-    })
-  }
-
-  onClickedHome() {
-    Taro.reLaunch({
-      url: '/pages/hot/hot'
-    })
-  }
-
-  onClickedActionButton(index) {
-  }
-
-  loadError(event) {
+  async getReadme() {
+    if (this.pending) return
+    this.pending = true
+    this.setState({ status: REFRESH_STATUS.REFRESHING, error: '' })
+    const url = 'https://weibo.g.renyuzhuo.cn/hot.md'
+    try {
+      const { data } = await request(url, { auth: 'none' })
+      if (typeof data !== 'string') throw requestError('invalid')
+      this.setState({ readme: data || null, status: REFRESH_STATUS.NO_MORE_DATA })
+    } catch (error) {
+      this.setState({ status: REFRESH_STATUS.ERROR, error: error.code === 'auth' ? '热点加载失败' : errorMessage(error, '热点加载失败') })
+    } finally {
+      this.pending = false
+      Taro.stopPullDownRefresh()
+    }
   }
 
   render() {
-    const { readme } = this.state
+    const { readme, status, error } = this.state
     return (
       <ThemePage layout='content'>
         {
@@ -104,10 +71,8 @@ class Repo extends Component {
           </View>
         }
         <official-account></official-account>
-        <LoadMore status={REFRESH_STATUS.NO_MORE_DATA} />
+        <LoadMore status={status} error={error} empty={!readme} onMore={this.getReadme.bind(this)} />
       </ThemePage>
     )
   }
 }
-
-export default Repo

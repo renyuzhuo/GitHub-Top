@@ -1,17 +1,12 @@
 import Taro, { Component } from '@tarojs/taro'
 import PropTypes from 'prop-types'
-import { View, Text } from '@tarojs/components'
+import { View } from '@tarojs/components'
 
 import './painter.less'
 
+const ALBUM = 'scope.writePhotosAlbum'
+
 export default class Painter extends Component {
-
-  config = {
-    usingComponents: {
-      'painter': '../painter/painter'
-    }
-  }
-
   static propTypes = {
     data: PropTypes.object,
     save: PropTypes.bool,
@@ -21,103 +16,76 @@ export default class Painter extends Component {
   static defaultProps = {
     data: null,
     save: false,
-    onPainterFinished: ()=>{}
+    onPainterFinished: () => {}
   }
 
-  constructor(props) {
-    super(props)
-    this.state = {}
-  }
-
-  onImgOK(e) {
-    console.log('onImgOK', e.detail.path)
-    const { save } = this.props
-    if (save) {
-      this.saveImageToPhotos(e.detail.path)
+  componentDidMount() {
+    if (this.props.data && !this.handled) {
+      this.drawTimer = setTimeout(() => this.onImgErr(), 15000)
     }
-    Taro.hideLoading()
-    this.props.onPainterFinished()
   }
 
-  onImgErr(e) {
-    console.log('onImgErr', e)
-    Taro.hideLoading()
-    this.props.onPainterFinished()
+  componentWillUnmount() {
+    this.disposed = true
+    clearTimeout(this.drawTimer)
+    if (!this.handled && this.props.data) Taro.hideLoading()
   }
 
-  saveImageToPhotos (filePath) {
-    let that = this
-    // 相册授权
-    Taro.getSetting({
-      success(res) {
-        // 进行授权检测，未授权则进行弹层授权
-        if (!res.authSetting['scope.writePhotosAlbum']) {
-          Taro.authorize({
-            scope: 'scope.writePhotosAlbum',
-            success () {
-              that.saveImage(filePath)
-            },
-            // 拒绝授权时，则进入手机设置页面，可进行授权设置
-            fail() {
-              Taro.showModal({
-                title: '提示',
-                content: '保存图片需要您的授权',
-                showCancel: true,
-                cancelText: '取消',
-                cancelColor: '#7f7f7f',
-                confirmText: '去设置',
-                confirmColor: '#ef5350',
-                success(modalRes) {
-                  if (modalRes.confirm) {
-                    Taro.openSetting({
-                      success(data) {
-                        console.log("openSetting success");
-                      },
-                      fail(data) {
-                        console.log("openSetting fail");
-                      }
-                    })
-                  } else if (res.cancel) {
-                    console.log('用户点击取消')
-                  }
-                }
-              })
-            },
-            complete() {
-              // 已授权则直接进行保存图片
-              that.saveImage(filePath)
-            }
-          })
-        } else {
-          // 已授权则直接进行保存图片
-          that.saveImage(filePath)
-        }
-      },
-      fail(res) {
-        console.log(res);
-      }
+  config = {
+    usingComponents: {
+      'painter': '../painter/painter'
+    }
+  }
+
+  onImgOK(event) {
+    return this.handleResult(event && event.detail && event.detail.path)
+  }
+
+  onImgErr() {
+    return this.handleResult()
+  }
+
+  async allowAlbum() {
+    const { authSetting } = await Taro.getSetting()
+    if (this.disposed) return false
+    if (authSetting[ALBUM] === true) return true
+    if (authSetting[ALBUM] === undefined) {
+      await Taro.authorize({ scope: ALBUM })
+      return true
+    }
+    const { confirm } = await Taro.showModal({
+      title: '需要相册权限',
+      content: '要保存海报，请在设置中允许写入相册。',
+      confirmText: '去设置',
+      confirmColor: '#ef5350'
     })
+    if (!confirm || this.disposed) return false
+    const settings = await Taro.openSetting()
+    return settings.authSetting[ALBUM] === true
   }
 
-  saveImage (filePath) {
-    Taro.saveImageToPhotosAlbum({
-      filePath: filePath,
-      success: (res) => {
-        console.log(res)
-        Taro.showModal({
-          showCancel: false,
-          title: '图片已保存到系统相册',
-          content: '快去分享给小伙伴们吧~~',
-          confirmText: '我知道了',
-          confirmColor: '#ef5350',
-          success() {
-          }
-        })
-      },
-      fail: (err) => {
-        console.log(err)
+  async handleResult(filePath) {
+    // RepoDetail mounts a new Painter for each save. Ignore late redraw events.
+    if (this.handled || this.disposed) return
+    this.handled = true
+    clearTimeout(this.drawTimer)
+    Taro.hideLoading()
+    try {
+      if (typeof filePath !== 'string' || !filePath.trim()) {
+        Taro.showToast({ title: '海报生成失败，请重试', icon: 'none' })
+        return
       }
-    })
+      if (!this.props.data || this.props.save !== true || !(await this.allowAlbum()) || this.disposed) return
+      await Taro.saveImageToPhotosAlbum({ filePath })
+      if (!this.disposed) Taro.showToast({ title: '已保存到相册', icon: 'success' })
+    } catch (error) {
+      if (!this.disposed && !/cancel/i.test(error && error.errMsg)) {
+        const denied = /deny|denied/i.test(error && error.errMsg)
+        Taro.showToast({ title: denied ? '未获相册权限，海报未保存' : '海报保存失败，请重试', icon: 'none' })
+      }
+    } finally {
+      if (!this.disposed) this.props.onPainterFinished()
+    }
   }
 
   render() {
@@ -125,7 +93,7 @@ export default class Painter extends Component {
     if (!data) return <View />
     return (
       <View>
-        <painter palette={data} onImgOK={this.onImgOK} onImgErr={this.onImgErr} />
+        <painter palette={data} dirty onImgOK={this.onImgOK} onImgErr={this.onImgErr} />
       </View>
     )
   }

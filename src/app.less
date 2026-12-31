@@ -14,6 +14,11 @@ page {
   box-sizing: border-box;
   background-color: #f8f8f9;
 
+  &.with-search {
+    padding-bottom: 148px;
+    padding-bottom: calc(148px + env(safe-area-inset-bottom));
+  }
+
   &.theme-dark {
     --surface: #1b1e22;
     --header: #15171a;
@@ -66,6 +71,34 @@ page {
       color: var(--muted);
     }
   }
+}
+
+// Keep page actions beside search, leaving the last row reachable when scrolled.
+.home_view, .add_issue, .add_comment, .global-search {
+  position: fixed;
+  z-index: 900;
+  right: 152px;
+  bottom: var(--search-bottom, 32px);
+  bottom: calc(var(--search-bottom, 32px) + env(safe-area-inset-bottom));
+  width: 96px;
+  height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background-color: #ef5350;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
+  line-height: 1;
+}
+
+.global-search {
+  right: 32px;
+  background-color: var(--accent);
+  transition: transform .12s ease;
+}
+
+.global-search-pressed {
+  transform: scale(.94);
 }
 
 .index {

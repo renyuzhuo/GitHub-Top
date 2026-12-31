@@ -8,6 +8,13 @@ GitHub Top 是一个微信小程序，默认打开 Trending 日榜。Top 保留�
 - 依赖版本以 `package.json` 和 `package-lock.json` 为准。项目使用 Taro 1.3.37、JavaScript、Redux、redux-thunk 和 Less。README 中的 Taro 版本和导航说明已过时。
 - 使用 npm 和项目本地的 Taro CLI。全新检出时用 `npm ci` 安装依赖。已有可用的 `node_modules/` 时直接复用，避免无关的锁文件更新。
 
+## 子 Agent 协作
+
+- 对可独立开展的调研、开发或审查，主 Agent 可主动调用子 Agent 并行处理，无需用户逐次指定。简单任务或依赖紧密的步骤由主 Agent 直接完成。
+- 主 Agent 分派时明确目标、可写文件和验收标准。同一文件同一时间只由一个 Agent 修改；遇到跨模块依赖或文件冲突，交由主 Agent 协调。
+- 执行 `docs/parallel/` 下的计划时，主 Agent 负责调度和集成验收。每个子 Agent 先读 `AGENTS.md`、`docs/parallel/README.md` 和 `docs/parallel/00-contracts.md`，每次只负责一份指定的任务书。
+- 子 Agent 回报改动文件、验证结果、未验证项和阻塞问题。主 Agent 复核改动、完成集成验证并统一交付。共用工作区时，由主 Agent 统一安排 Taro 构建或监听，同一目录只运行一个进程。
+
 ## 按任务定位代码
 
 | 任务 | 入口与约定 |

@@ -5,6 +5,7 @@ import Index from './pages/trending/trending'
 
 import configStore from './store'
 import { initTheme } from './service/theme'
+import { initNotifications, refreshNotificationDot } from './service/notifications'
 
 import './app.less'
 import './assets/ionicons/css/ionicons.subset.css'
@@ -15,6 +16,11 @@ class App extends Component {
 
   componentDidMount() {
     initTheme()
+    initNotifications(this.config.tabBar.list)
+  }
+
+  componentDidShow() {
+    refreshNotificationDot()
   }
 
   config = {

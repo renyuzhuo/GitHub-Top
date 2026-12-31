@@ -95,7 +95,6 @@ function harness() {
   }
   stub('npm/@tarojs/taro-weapp/index.js', { __esModule: true, default: taro, Component })
   stub('store/index.js', { dispatch: action => { state.user = action.payload.data } })
-  stub('utils/index.js', { logError() {} })
   for (const path of ['utils/common', 'service/session', 'service/api', 'service/wechatToken',
     'pages/login/login', 'pages/about/about']) delete require.cache[require.resolve('../dist/' + path)]
   const Login = require('../dist/pages/login/login').default

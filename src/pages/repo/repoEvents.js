@@ -1,129 +1,63 @@
 import Taro, { Component } from '@tarojs/taro'
 import { View } from '@tarojs/components'
-import ThemePage from '../../components/common/themePage'
-import { GLOBAL_CONFIG } from '../../constants/globalConfig'
-import { REFRESH_STATUS } from '../../constants/status'
-
 import ActivityItem from '../../components/activity/activityItem'
-import Empty from '../../components/index/empty'
 import LoadMore from '../../components/common/loadMore'
-
-import api from '../../service/api'
+import ThemePage from '../../components/common/themePage'
+import { listPage } from '../../service/api'
+import { createPager, initialPage } from '../../utils/pagination'
 
 import './repoEvents.less'
 
-class RepoEvents extends Component {
+export default class RepoEvents extends Component {
+
+  constructor(props) {
+    super(props)
+    this.state = initialPage()
+  }
+
+  componentDidMount() {
+    const { url } = this.$router.params
+    const load = async page => {
+      const { items, hasMore } = await listPage(url, page)
+      const events = items.filter(item => {
+        if (!item || !item.actor || !item.payload) return false
+        if (item.type === 'FollowEvent') return item.payload.target
+        return item.repo && (item.type !== 'ForkEvent' || item.payload.forkee)
+      })
+      return { items: events, hasMore }
+    }
+    this.pager = createPager(load, state => this.setState(state))
+    this.pager.refresh()
+  }
+
+  componentWillUnmount() {
+    this.pager.dispose()
+  }
 
   config = {
     navigationBarTitleText: 'Events',
     enablePullDownRefresh: true
   }
 
-  constructor(props) {
-    super(props)
-    this.state = {
-      url: null,
-      page: 1,
-      dataList: [],
-      refresh_status: REFRESH_STATUS.NORMAL
-    }
-  }
-
-  componentWillReceiveProps (nextProps) {
-    console.log(this.props, nextProps)
-  }
-
-  componentWillMount() {
-    let params = this.$router.params
-    this.setState({
-      url: params.url,
-    })
-  }
-
-  componentDidMount() {
-    Taro.showLoading({title: GLOBAL_CONFIG.LOADING_TEXT})
-    this.getEvents()
-  }
-
-  componentWillUnmount () { }
-
-  componentDidShow () { }
-
-  componentDidHide () { }
-
   onPullDownRefresh() {
-    let that = this
-    this.setState({
-      page: 1
-    }, ()=>{
-      that.getEvents()
-    })
+    this.pager.refresh(true)
   }
 
   onReachBottom() {
-    const { page, refresh_status } = this.state
-    if (refresh_status !== REFRESH_STATUS.NO_MORE_DATA) {
-      let that = this
-      this.setState({
-        page: page + 1
-      }, ()=>{
-        that.getEvents()
-      })
-    }
+    this.pager.more()
   }
 
-  getEvents() {
-    let that = this
-    const { url, page, dataList } = this.state
-
-    if (page !== 1) {
-      that.setState({
-        refresh_status: REFRESH_STATUS.REFRESHING
-      })
-    }
-
-    let params = {
-      page: page,
-      per_page: GLOBAL_CONFIG.PER_PAGE
-    }
-    api.get(url, params).then((res)=>{
-      if (page === 1) {
-        that.setState({
-          dataList: res.data
-        })
-      } else {
-        that.setState({
-          dataList: dataList.concat(res.data)
-        })
-      }
-      let status = res.data.length < GLOBAL_CONFIG.PER_PAGE ? REFRESH_STATUS.NO_MORE_DATA : REFRESH_STATUS.NORMAL
-      that.setState({
-        refresh_status: status
-      })
-      Taro.stopPullDownRefresh()
-      Taro.hideLoading()
-    })
-  }
-
-  render () {
-    const { dataList, refresh_status } = this.state
+  render() {
+    const { items, status, error } = this.state
     return (
       <ThemePage layout='content'>
-        {
-          dataList.length > 0 ? (
-            dataList.map((item, index)=>{
-              return (
-                <View key={item.id}>
-                  <ActivityItem item={item} />
-                </View>
-              )
-            })
-          ) : <Empty />
-        }
-        <LoadMore status={refresh_status} />
+        {items.map(item => (
+          <View key={item.id}>
+            <ActivityItem item={item} />
+          </View>
+        ))}
+        <LoadMore status={status} error={error} empty={!items.length} onMore={this.onReachBottom.bind(this)} />
       </ThemePage>
     )
   }
 }
-
-export default RepoEvents

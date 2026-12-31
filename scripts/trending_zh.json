@@ -1,0 +1,8 @@
+{
+  "cursor/plugins": "Cursor 插件规范和官方插件",
+  "openbmb/voxcpm": "无需分词器的多语言语音合成",
+  "opendatalab/mineru": "将 PDF、Office 等复杂文档转换为模型可用的数据",
+  "public-api-lists/public-api-lists": "多人共同整理的免费 API 清单",
+  "jlevy/the-art-of-command-line": "单页命令行指南",
+  "cli/cli": "GitHub 命令行工具"
+}

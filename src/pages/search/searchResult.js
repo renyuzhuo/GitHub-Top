@@ -1,195 +1,103 @@
-import Taro, {Component} from '@tarojs/taro'
-import {Text, View} from '@tarojs/components'
+import Taro, { Component } from '@tarojs/taro'
+import { Text, View } from '@tarojs/components'
 import ThemePage from '../../components/common/themePage'
-import {GLOBAL_CONFIG} from '../../constants/globalConfig'
-import { REFRESH_STATUS } from '../../constants/status'
-
 import RepoItem from '../../components/account/repoItem'
 import FollowItem from '../../components/account/followItem'
 import Segment from '../../components/index/segment'
-import Empty from '../../components/index/empty'
 import LoadMore from '../../components/common/loadMore'
+import { listPage } from '../../service/api'
+import { repoPath } from '../../service/repository'
+import { createPager, initialPage } from '../../utils/pagination'
 
 import './searchResult.less'
-import api from "../../service/api";
 
-class SearchResult extends Component {
+const SEARCHES = [
+  {
+    key: 'repos',
+    url: '/search/repositories',
+    sorts: [
+      { label: 'Best Match', value: '' },
+      { label: 'Most Stars', value: 'stars' },
+      { label: 'Most Forks', value: 'forks' }
+    ]
+  },
+  {
+    key: 'users',
+    url: '/search/users',
+    sorts: [
+      { label: 'Best Match', value: '' },
+      { label: 'Most Followers', value: 'followers' },
+      { label: 'Most Repositories', value: 'repositories' },
+      { label: 'Recently Joined', value: 'joined' }
+    ]
+  }
+]
+
+export default class SearchResult extends Component {
+
+  constructor(props) {
+    super(props)
+    this.state = {
+      current: 0,
+      fixed: false,
+      repos: initialPage(),
+      users: initialPage()
+    }
+  }
+
+  componentDidMount() {
+    const { value = '' } = this.$router.params
+    try {
+      this.query = decodeURI(value)
+    } catch (error) {
+      this.query = value
+    }
+    Taro.setNavigationBarTitle({ title: this.query })
+    this.pagers = []
+    this.startSearch(0, 0)
+    this.startSearch(1, 0)
+  }
+
+  componentWillUnmount() {
+    this.pagers.forEach(pager => pager.dispose())
+    this.pagers = []
+  }
 
   config = {
     enablePullDownRefresh: true
   }
 
-  constructor(props) {
-    super(props)
-    this.state = {
-      value: '',
-      current: 0,
-      fixed: false,
-      repos: [],
-      users: [],
-      repo_page: 1,
-      user_page: 1,
-      repo_sort: 'Best Match',
-      user_sort: 'Best Match',
-      repo_sort_value: '',
-      user_sort_value: '',
-      repo_status: REFRESH_STATUS.NORMAL,
-      user_status: REFRESH_STATUS.NORMAL
+  startSearch(index, sortIndex) {
+    const { key, url, sorts } = SEARCHES[index]
+    const { label, value } = sorts[sortIndex]
+    // A different sort must not inherit rows or a failed page from the old query.
+    const previous = this.pagers[index]
+    if (previous) {
+      previous.dispose()
+      if (this.pulling === previous) Taro.stopPullDownRefresh()
     }
-  }
-
-  componentWillReceiveProps(nextProps) {
-    console.log(this.props, nextProps)
-  }
-
-  componentWillMount() {
-    let params = this.$router.params
-    this.setState({
-      value: decodeURI(params.value),
-    })
-    Taro.setNavigationBarTitle({
-      title: params.value
-    })
-  }
-
-  componentDidMount() {
-    let that = this
-    this.setState({
-      user_page: 1,
-      repo_page: 1
-    }, () => {
-      Taro.showLoading({title: GLOBAL_CONFIG.LOADING_TEXT})
-      that.searchRepo()
-      that.searchUsers()
-    })
-  }
-
-  componentWillUnmount() {
-  }
-
-  componentDidShow() {
-  }
-
-  componentDidHide() {
-  }
-
-  onPullDownRefresh() {
-    this.refresh()
-  }
-
-  refresh() {
-    let that = this
-    const { current } = this.state
-    if (current === 0) {
-      this.setState({
-        repo_page: 1
-      }, () => {
-        that.searchRepo()
-      })
-    } else {
-      this.setState({
-        user_page: 1
-      }, () => {
-        that.searchUsers()
-      })
+    const load = async page => {
+      const { items, hasMore } = await listPage(url, page, { q: this.query, sort: value })
+      return { items: items.filter(Boolean), hasMore }
     }
+    this.pagers[index] = createPager(load, result => this.setState({ [key]: { ...result, sort: label } }))
+    this.pagers[index].refresh()
+  }
+
+  async onPullDownRefresh() {
+    const pager = this.pagers[this.state.current]
+    this.pulling = pager
+    await pager.refresh(true)
+    if (this.pulling === pager) this.pulling = null
   }
 
   onReachBottom() {
-    let that = this
-    const { repo_page, user_page, current, repo_status, user_status } = this.state
-    if (current === 0) {
-      if (repo_status !== REFRESH_STATUS.NO_MORE_DATA) {
-        this.setState({
-          repo_page: repo_page + 1
-        }, () => {
-          that.searchRepo()
-        })
-      }
-    } else {
-      if (user_status !== REFRESH_STATUS.NO_MORE_DATA) {
-        this.setState({
-          user_page: user_page + 1
-        }, () => {
-          that.searchUsers()
-        })
-      }
-    }
-  }
-
-  searchRepo() {
-    let that = this
-    let url = '/search/repositories'
-    const {repo_page, repos, value, repo_sort_value} = this.state
-    if (repo_page !== 1) {
-      that.setState({
-        repo_status: REFRESH_STATUS.REFRESHING
-      })
-    }
-    let params = {
-      page: repo_page,
-      per_page: GLOBAL_CONFIG.PER_PAGE,
-      q: value,
-      sort: repo_sort_value
-    }
-    api.get(url, params).then((res) => {
-      if (repo_page === 1) {
-        that.setState({
-          repos: res.data.items
-        })
-      } else {
-        that.setState({
-          repos: repos.concat(res.data.items)
-        })
-      }
-      let status = res.data.length < GLOBAL_CONFIG.PER_PAGE ? REFRESH_STATUS.NO_MORE_DATA : REFRESH_STATUS.NORMAL
-      that.setState({
-        repo_status: status
-      })
-      Taro.hideLoading()
-      Taro.stopPullDownRefresh()
-    })
-  }
-
-  searchUsers() {
-    let that = this
-    let url = '/search/users'
-    const {user_page, users, value, user_sort_value} = this.state
-    if (user_page !== 1) {
-      that.setState({
-        user_status: REFRESH_STATUS.REFRESHING
-      })
-    }
-    let params = {
-      page: user_page,
-      per_page: GLOBAL_CONFIG.PER_PAGE,
-      q: value,
-      sort: user_sort_value
-    }
-    api.get(url, params).then((res) => {
-      if (user_page === 1) {
-        that.setState({
-          users: res.data.items
-        })
-      } else {
-        that.setState({
-          users: users.concat(res.data.items)
-        })
-      }
-      let status = res.data.length < GLOBAL_CONFIG.PER_PAGE ? REFRESH_STATUS.NO_MORE_DATA : REFRESH_STATUS.NORMAL
-      that.setState({
-        user_status: status
-      })
-      Taro.hideLoading()
-      Taro.stopPullDownRefresh()
-    })
+    this.pagers[this.state.current].more()
   }
 
   handleClickedRepoItem(item) {
-    let url = '/pages/repo/repo?url=' + encodeURI(item.url)
-    Taro.navigateTo({
-      url: url
-    })
+    const url = repoPath(item.full_name || item.url)
+    if (url) Taro.navigateTo({ url })
   }
 
   handleClickedUserItem(item) {
@@ -204,127 +112,56 @@ class SearchResult extends Component {
     }
   }
 
-  onPageScroll(obj) {
-    const {fixed} = this.state
-    if (obj.scrollTop > 0) {
-      if (!fixed) {
-        this.setState({
-          fixed: true
-        })
-      }
-    } else {
-      this.setState({
-        fixed: false
-      })
-    }
+  onPageScroll({ scrollTop }) {
+    const fixed = scrollTop > 0
+    if (fixed !== this.state.fixed) this.setState({ fixed })
   }
 
   onTabChange(index) {
-    this.setState({
-      current: index
-    })
+    this.setState({ current: index })
   }
 
   onClickedFilter() {
-    const {current} = this.state
-    let itemList = null
-    if (current === 0) {
-      itemList = ['Best Match', 'Most Stars', 'Most Forks']
-    } else {
-      itemList = ['Best Match', 'Most Followers', 'Most Repositories', 'Recently Joined']
-    }
-
-    let that = this
+    const { current } = this.state
+    const pager = this.pagers[current]
+    const { key, sorts } = SEARCHES[current]
     Taro.showActionSheet({
-      itemList,
-      success(res) {
-        let value = null
-        if (current === 0) {
-          if (res.tapIndex === 0) {
-            value = ''
-          } else if (res.tapIndex === 1) {
-            value = 'stars'
-          } else if (res.tapIndex === 2) {
-            value = 'forks'
-          }
-          that.setState({
-            repo_sort: itemList[res.tapIndex],
-            repo_sort_value: value
-          }, ()=>{
-            Taro.showLoading({title: GLOBAL_CONFIG.LOADING_TEXT})
-            that.refresh()
-          })
+      itemList: sorts.map(sort => sort.label),
+      success: ({ tapIndex }) => {
+        if (this.pagers[current] !== pager || this.state.current !== current || !sorts[tapIndex]) return
+        if (this.state[key].sort === sorts[tapIndex].label) {
+          pager.refresh()
         } else {
-          if (res.tapIndex === 0) {
-            value = ''
-          } else if (res.tapIndex === 1) {
-            value = 'followers'
-          } else if (res.tapIndex === 2) {
-            value = 'repositories'
-          } else if (res.tapIndex === 3) {
-            value = 'joined'
-          }
-          that.setState({
-            user_sort: itemList[res.tapIndex],
-            user_sort_value: value
-          }, ()=>{
-            Taro.showLoading({title: GLOBAL_CONFIG.LOADING_TEXT})
-            that.refresh()
-          })
+          this.startSearch(current, tapIndex)
         }
       }
     })
   }
 
   render() {
-    const {current, repos, users, fixed, repo_sort, user_sort, repo_status, user_status} = this.state
-    let list = null
-    let count = current === 0 ? repos.length : users.length
-    switch (current) {
-      case 0: {
-        list = repos.map((item, index) => {
-          return (
-            <View onClick={this.handleClickedRepoItem.bind(this, item)} key={item.id}>
-              <RepoItem item={item}/>
-            </View>
-          )
-        })
-      }
-        break
-      case 1: {
-        list = users.map((item, index) => {
-          return (
-            <View onClick={this.handleClickedUserItem.bind(this, item)} key={item.id}>
-              <FollowItem item={item}/>
-            </View>
-          )
-        })
-      }
-        break
-    }
+    const { current, repos, users, fixed } = this.state
+    const { items, status, error, sort } = current === 0 ? repos : users
     return (
       <ThemePage layout='content'>
         <View className={fixed ? 'search-segment-fixed' : ''}>
-          <Segment tabList={['REPO', 'USER']}
-                   current={current}
-                   onTabChange={this.onTabChange.bind(this)}
-          />
+          <Segment tabList={['REPO', 'USER']} current={current} onTabChange={this.onTabChange.bind(this)} />
         </View>
-        {
-          fixed &&
-          <View className='search-segment-placeholder'/>
-        }
-        {count === 0 ? <Empty /> : list}
-        <LoadMore status={current === 0 ? repo_status : user_status} />
-        {
-          count > 0 &&
-          <View className='filter' onClick={this.onClickedFilter.bind(this)}>
-            <Text className='filter-title'>{current === 0 ? repo_sort : user_sort}</Text>
+        {fixed && <View className='search-segment-placeholder' />}
+        {current === 0 ? items.map(item => (
+          <View onClick={this.handleClickedRepoItem.bind(this, item)} key={item.id}>
+            <RepoItem item={item} />
           </View>
-        }
+        )) : items.map(item => (
+          <View onClick={this.handleClickedUserItem.bind(this, item)} key={item.id}>
+            <FollowItem item={item} />
+          </View>
+        ))}
+        <LoadMore status={status} error={error} empty={!items.length} onMore={this.onReachBottom.bind(this)} />
+        {(items.length > 0 || (sort && sort !== 'Best Match')) &&
+          <View className='filter' onClick={this.onClickedFilter.bind(this)}>
+            <Text className='filter-title'>{sort}</Text>
+          </View>}
       </ThemePage>
     )
   }
 }
-
-export default SearchResult

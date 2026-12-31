@@ -1,84 +1,65 @@
 import Taro, { Component } from '@tarojs/taro'
-import { View, Text } from '@tarojs/components'
+import { View } from '@tarojs/components'
 import ThemePage from '../../components/common/themePage'
-import { GLOBAL_CONFIG } from '../../constants/globalConfig'
-import { REFRESH_STATUS } from '../../constants/status'
+import LoadMore from '../../components/common/loadMore'
+import Item from '../../components/notification/notificationItem'
+import { loadNotifications, notificationsSeen } from '../../service/notifications'
+import { requireLogin } from '../../utils/feedback'
+import { createPager, initialPage } from '../../utils/pagination'
 
 import './notification.less'
 
-import Empty from '../../components/index/empty'
-import Item from '../../components/notification/notificationItem'
+export default class Notification extends Component {
+  constructor(props) {
+    super(props)
+    this.state = initialPage()
+  }
 
-import api from "../../service/api";
+  componentDidMount() {
+    this.start()
+  }
 
-class Notification extends Component {
+  componentWillUnmount() {
+    this.pager.dispose()
+  }
+
+  componentDidShow() {
+    if (this.pager && this.account !== Taro.getStorageSync('myId')) this.start()
+  }
 
   config = {
-    navigationBarTitleText: 'Unread Notification',
+    navigationBarTitleText: '未读通知',
     enablePullDownRefresh: true
   }
 
-  constructor(props) {
-    super(props)
-    this.state = {
-      notices: null,
-      count: 0
-    }
-  }
-
-  componentWillMount() { }
-
-  componentDidMount() {
-    Taro.showLoading({ title: GLOBAL_CONFIG.LOADING_TEXT })
-    this.loadNotification()
+  start() {
+    if (this.pager) this.pager.dispose()
+    this.account = Taro.getStorageSync('myId')
+    this.pager = createPager(loadNotifications, (state, loadedPage) => {
+      this.setState(state)
+      if (loadedPage === 1) notificationsSeen(this.account, state.items[0])
+    }, 'id', { silentRefresh: true })
+    this.pager.refresh()
   }
 
   onPullDownRefresh() {
-    this.loadNotification()
+    this.pager.refresh(true)
   }
 
-  loadNotification(){
-    let that = this
-    api.get('/notifications').then(json => {
-      console.log(json)
-      that.setState({
-        notices: json.data,
-        count: json.data.length
-      })
-
-      Taro.stopPullDownRefresh()
-      Taro.hideLoading()
-    })
+  onReachBottom() {
+    this.pager.more()
   }
 
-  componentWillUnmount() { }
-
-  componentDidShow() { }
-
-  componentDidHide() { }
-
-  handleClickedNoticeItem(item) { }
-
-  onClickItem(item) {
-    console.log(item)
+  onMore() {
+    if (requireLogin()) this.pager.more()
   }
 
   render() {
-    const { notices, count } = this.state
-    if (!notices) {
-      return <ThemePage><Empty /></ThemePage>
-    }
-    let list = notices.map((item, index) => {
-      return (
-        <View onClick={this.handleClickedNoticeItem.bind(this, item)} key={item.id}>
-          <Item item={item} onClick={this.onClickItem.bind(this)} />
-        </View>
-      )
-    })
-
+    const { items, status, error } = this.state
     return (
       <ThemePage layout='content'>
-        {count === 0 ? <Empty /> : list}
+        {items.map(item => <Item key={item.id} item={item} />)}
+        <LoadMore status={status} error={error} empty={!items.length} onMore={this.onMore.bind(this)} />
         <View className='bottom' />
       </ThemePage>
     )

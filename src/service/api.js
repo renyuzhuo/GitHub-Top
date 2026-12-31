@@ -1,43 +1,68 @@
 import Taro from '@tarojs/taro'
-import { HTTP_STATUS } from '../constants/status'
+import { GLOBAL_CONFIG } from '../constants/globalConfig'
 import { baseUrl } from './config'
-import { logError } from '../utils'
-import { getCurrentPageUrl } from '../utils/common'
 import { clearSession } from './session'
 
-export default {
+export function requestError(code) {
+  const error = new Error(code)
+  error.code = code
+  return error
+}
+
+function responseError({ statusCode, header = {}, data }) {
+  if (statusCode === 401) return requestError('auth')
+  if (statusCode === 404) return requestError('missing')
+  if (statusCode === 403) {
+    const limited = Object.keys(header || {}).some(key =>
+      key.toLowerCase() === 'retry-after' ||
+      (key.toLowerCase() === 'x-ratelimit-remaining' && String(header[key]) === '0'))
+    if (!limited && !/rate limit/i.test(data && data.message)) return requestError('forbidden')
+    return requestError('limited')
+  }
+  return requestError(statusCode === 429 ? 'limited' : 'server')
+}
+
+const api = {
   baseOptions(params, method = 'GET') {
-    const { url, data } = params
+    const { url, data, auth } = params
+    if (!url || typeof url !== 'string') return Promise.reject(requestError('invalid'))
     const target = url.startsWith('/') ? baseUrl + url : url
     const header = { 'content-type': params.contentType || 'application/json' }
     if (params.raw) header.Accept = 'application/vnd.github.raw+json'
-    // Issue 和页面参数可能携带绝对地址，第三方请求不得携带 GitHub 凭证。
-    const authorization = target.startsWith(baseUrl + '/') && Taro.getStorageSync('Authorization')
+    const authorization = auth !== 'none' && target.startsWith(baseUrl + '/') && Taro.getStorageSync('Authorization')
+    if ((auth === 'required' || method !== 'GET') && !authorization) return Promise.reject(requestError('auth'))
     if (authorization) header.Authorization = authorization
-    return Taro.request({
+    let task = Taro.request({
       url: target,
       data,
       method,
       dataType: params.raw ? 'text' : 'json',
       timeout: 10000,
-      header,
-      success(res) {
-        if (res.statusCode === HTTP_STATUS.NOT_FOUND) {
-          return logError('api', '请求资源不存在')
-        } else if (res.statusCode === HTTP_STATUS.BAD_GATEWAY) {
-          return logError('api', '服务端出现了问题')
-        } else if (res.statusCode === HTTP_STATUS.FORBIDDEN) {
-          return logError('api', '权限不足或请求受限')
-        } else if (res.statusCode === HTTP_STATUS.AUTHENTICATE && authorization &&
-          authorization === Taro.getStorageSync('Authorization')) {
-          clearSession()
-          if (getCurrentPageUrl() !== 'pages/login/login') {
-            Taro.navigateTo({ url: '/pages/login/login' })
-          }
-          return logError('api', '需要鉴权')
-        }
-      }
+      header
     })
+    // Only an optional read can be retried anonymously. Never repeat a write.
+    let aborted = false
+    const result = task.then(res => {
+      if (aborted) throw requestError('network')
+      if (!res || typeof res.statusCode !== 'number') throw requestError('invalid')
+      if (!authorization) return res
+      const current = Taro.getStorageSync('Authorization')
+      if (res.statusCode === 401) {
+        if (current === authorization) clearSession()
+        if (method === 'GET' && auth === 'optional' && (!current || current === authorization)) {
+          task = api.baseOptions({ ...params, auth: 'none' })
+          return task
+        }
+      } else if (auth && current !== authorization) {
+        throw requestError('auth')
+      }
+      return res
+    })
+    result.abort = () => {
+      aborted = true
+      if (task.abort) task.abort()
+    }
+    return result
   },
   get(url, data = '') {
     let option = { url, data }
@@ -55,4 +80,27 @@ export default {
     let option = { url, data }
     return this.baseOptions(option, 'DELETE')
   }
+}
+
+// Keep the raw response API for callers that handle status codes themselves.
+export default api
+
+export async function request(url, { method = 'GET', data, auth = 'optional', accept = [200] } = {}) {
+  let response
+  try {
+    response = await api.baseOptions({ url, data, auth }, method)
+  } catch (error) {
+    if (error && (error.code === 'auth' || error.code === 'invalid')) throw error
+    throw requestError('network')
+  }
+  if (!accept.includes(response.statusCode)) throw responseError(response)
+  return response
+}
+
+export async function listPage(url, page, params = {}, auth = 'optional') {
+  const data = { per_page: GLOBAL_CONFIG.PER_PAGE, ...params, page }
+  const response = await request(url, { data, auth })
+  const items = url.startsWith('/search/') ? response.data && response.data.items : response.data
+  if (!Array.isArray(items)) throw requestError('invalid')
+  return { items, hasMore: items.length >= data.per_page }
 }

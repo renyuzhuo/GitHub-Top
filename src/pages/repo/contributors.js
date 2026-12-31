@@ -1,133 +1,62 @@
 import Taro, { Component } from '@tarojs/taro'
 import { View } from '@tarojs/components'
-import ThemePage from '../../components/common/themePage'
-import { GLOBAL_CONFIG } from '../../constants/globalConfig'
-import { REFRESH_STATUS } from '../../constants/status'
 import FollowItem from '../../components/account/followItem'
-import Empty from '../../components/index/empty'
 import LoadMore from '../../components/common/loadMore'
-
-import api from '../../service/api'
+import ThemePage from '../../components/common/themePage'
+import { listPage } from '../../service/api'
+import { createPager, initialPage } from '../../utils/pagination'
 
 import '../code/folder.less'
 
-class Contributors extends Component {
-
-  config = {
-    navigationBarTitleText: 'Contributors'
-  }
+export default class Contributors extends Component {
 
   constructor(props) {
     super(props)
-    this.state = {
-      url: null,
-      page: 1,
-      dataList: [],
-      refresh_status: REFRESH_STATUS.NORMAL
-    }
-  }
-
-  componentWillReceiveProps (nextProps) {
-    console.log(this.props, nextProps)
-  }
-
-  componentWillMount() {
-    let params = this.$router.params
-    this.setState({
-      url: params.url,
-    })
+    this.state = initialPage()
   }
 
   componentDidMount() {
-    Taro.showLoading({title: GLOBAL_CONFIG.LOADING_TEXT})
-    this.getContributors()
+    const { url } = this.$router.params
+    const load = async page => {
+      const { items, hasMore } = await listPage(url, page)
+      return { items: items.filter(item => item && item.login), hasMore }
+    }
+    this.pager = createPager(load, state => this.setState(state))
+    this.pager.refresh()
   }
 
-  componentWillUnmount () { }
+  componentWillUnmount() {
+    this.pager.dispose()
+  }
 
-  componentDidShow () { }
-
-  componentDidHide () { }
+  config = {
+    navigationBarTitleText: 'Contributors',
+    enablePullDownRefresh: true
+  }
 
   onPullDownRefresh() {
-    let that = this
-    this.setState({
-      page: 1
-    }, ()=>{
-      that.getContributors()
-    })
+    this.pager.refresh(true)
   }
 
   onReachBottom() {
-    const { page, refresh_status } = this.state
-    if (refresh_status !== REFRESH_STATUS.NO_MORE_DATA) {
-      let that = this
-      this.setState({
-        page: page + 1
-      }, ()=>{
-        that.getContributors()
-      })
-    }
-  }
-
-  getContributors() {
-    let that = this
-    const { url, page, dataList } = this.state
-
-    if (page !== 1) {
-      that.setState({
-        refresh_status: REFRESH_STATUS.REFRESHING
-      })
-    }
-
-    let params = {
-      page: page,
-      per_page: GLOBAL_CONFIG.PER_PAGE
-    }
-    api.get(url, params).then((res)=>{
-      if (page === 1) {
-        that.setState({
-          dataList: res.data
-        })
-      } else {
-        that.setState({
-          dataList: dataList.concat(res.data)
-        })
-      }
-      let status = res.data.length < GLOBAL_CONFIG.PER_PAGE ? REFRESH_STATUS.NO_MORE_DATA : REFRESH_STATUS.NORMAL
-      that.setState({
-        refresh_status: status
-      })
-      Taro.stopPullDownRefresh()
-      Taro.hideLoading()
-    })
+    this.pager.more()
   }
 
   handleClickedItem(item) {
-    Taro.navigateTo({
-      url: '/pages/account/developerInfo?username=' + item.login
-    })
+    Taro.navigateTo({ url: '/pages/account/developerInfo?username=' + item.login })
   }
 
-  render () {
-    const { dataList, refresh_status } = this.state
+  render() {
+    const { items, status, error } = this.state
     return (
       <ThemePage layout='content'>
-        {
-          dataList.length > 0 ? (
-            dataList.map((item, index)=>{
-              return (
-                <View key={item.id} onClick={this.handleClickedItem.bind(this, item)}>
-                  <FollowItem item={item} />
-                </View>
-              )
-            })
-          ) : <Empty />
-        }
-        <LoadMore status={refresh_status} />
+        {items.map(item => (
+          <View key={item.id} onClick={this.handleClickedItem.bind(this, item)}>
+            <FollowItem item={item} />
+          </View>
+        ))}
+        <LoadMore status={status} error={error} empty={!items.length} onMore={this.onReachBottom.bind(this)} />
       </ThemePage>
     )
   }
 }
-
-export default Contributors

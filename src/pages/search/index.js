@@ -1,7 +1,6 @@
 import Taro, { Component } from '@tarojs/taro'
 import { View } from '@tarojs/components'
 import ThemePage from '../../components/common/themePage'
-import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 
 import SearchBar from '../../components/search/searchBar'
 import SearchHistory from '../../components/search/searchHistory'
@@ -10,32 +9,34 @@ import './index.less'
 
 class Index extends Component {
 
-  config = {
-    navigationBarTitleText: 'Search'
-  }
-
   constructor(props) {
     super(props)
     this.state = {
+      focused: true,
       history: []
     }
   }
 
-  componentWillReceiveProps (nextProps) {
-    console.log(this.props, nextProps)
+  config = {
+    navigationBarTitleText: 'Search'
   }
 
-  componentDidMount() {
+  componentDidShow() {
+    this.focusSearch()
     this.loadHistory()
   }
 
-  componentWillUnmount () { }
-
-  componentDidShow () {
-    this.loadHistory()
+  componentDidHide() {
+    this.blurSearch()
   }
 
-  componentDidHide () { }
+  focusSearch() {
+    this.setState({ focused: true })
+  }
+
+  blurSearch() {
+    this.setState({ focused: false })
+  }
 
   loadHistory() {
     let that = this
@@ -64,38 +65,46 @@ class Index extends Component {
     Taro.setStorage({
       key: 'search_history',
       data: history,
-      success(res) {
+      success() {
         that.loadHistory()
       }
     })
   }
 
-  onClickSearch(e) {
-    const value = e.detail.value
-    if (value && value.length > 0) {
-      this.updateHistory(value)
-      let url = '/pages/search/searchResult?value=' + encodeURI(value)
-      Taro.navigateTo({
-        url: url
-      })
-    } else {
+  async openResults(value) {
+    if (this.searching) return
+    if (!value) {
       Taro.showToast({
         title: 'Please input content',
         icon: 'none'
       })
+      return
+    }
+    this.searching = true
+    try {
+      this.updateHistory(value)
+      const url = '/pages/search/searchResult?value=' + encodeURI(value)
+      if (Taro.getCurrentPages().length >= 10) {
+        await Taro.redirectTo({ url })
+      } else {
+        await Taro.navigateTo({ url })
+      }
+    } catch (error) {
+      Taro.showToast({ title: '打开搜索结果失败，请重试', icon: 'none' })
+    } finally {
+      this.searching = false
     }
   }
 
-  onTagClick (item) {
-    this.updateHistory(item.name)
-    let url = './searchResult?value=' + encodeURI(item.name)
-    Taro.navigateTo({
-      url: url
-    })
+  onClickSearch(e) {
+    this.openResults(e.detail.value)
+  }
+
+  onTagClick(item) {
+    this.openResults(item.name)
   }
 
   clear_history() {
-    console.log('clear')
     Taro.removeStorage({
       key: 'search_history'
     })
@@ -104,18 +113,18 @@ class Index extends Component {
     })
   }
 
-    render () {
-    const { history } = this.state
+  render() {
+    const { history, focused } = this.state
     return (
-      <ThemePage layout='content'>
+      <ThemePage layout='content' onSearch={this.focusSearch.bind(this)}>
         <View className='search-bar-fixed'>
-          <SearchBar onClickSearch={this.onClickSearch.bind(this)} />
+          <SearchBar focused={focused} onBlur={this.blurSearch.bind(this)} onClickSearch={this.onClickSearch.bind(this)} />
         </View>
         {
           history.length > 0 &&
           <View className='search-history-bg'>
             <View className='search-history'>
-              <SearchHistory items={history} onTagClick={this.onTagClick.bind(this)}/>
+              <SearchHistory items={history} onTagClick={this.onTagClick.bind(this)} />
             </View>
             <View className='clear' onClick={this.clear_history.bind(this)}>Clear All</View>
           </View>

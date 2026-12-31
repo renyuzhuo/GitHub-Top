@@ -4,7 +4,7 @@ import json
 import os
 import re
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -17,6 +17,13 @@ LABEL = "Trending"
 TITLE = "[Trending] GitHub Daily"
 BOT = "github-actions[bot]"
 REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}")
+BEIJING = timezone(timedelta(hours=8))
+MIN_ITEMS, MAX_ITEMS = 5, 100
+
+
+def valid_repo(name):
+    return (isinstance(name, str) and REPO.fullmatch(name) is not None
+            and name.split("/")[1] not in (".", ".."))
 
 
 def number(text):
@@ -30,7 +37,7 @@ def parse_trending(html):
     for card in cards:
         link = card.select_one("h2 a[href]")
         name = link["href"].strip("/") if link else ""
-        if not REPO.fullmatch(name) or name.split("/")[1] in (".", ".."):
+        if not valid_repo(name):
             raise ValueError("Unexpected repository link")
         if name.lower() in seen:
             raise ValueError("Duplicate repository")
@@ -50,7 +57,7 @@ def parse_trending(html):
             "stars_today": number(today.group(1)) if today else None,
             "stargazers_count": number(total.get_text(strip=True)) if total else None,
         })
-    if len(items) < 5 or len(items) > 100:
+    if not MIN_ITEMS <= len(items) <= MAX_ITEMS:
         raise ValueError("Unexpected daily list size: %d" % len(items))
     if not any(i["stars_today"] is not None for i in items):
         raise ValueError("Missing daily star counts, check Trending markup")
@@ -61,6 +68,80 @@ def snapshot(items):
     return {"schema_version": 1, "period": "daily",
             "fetched_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "items": items}
+
+
+def load_descriptions():
+    try:
+        path = Path(__file__).with_name("trending_zh.json")
+        entries = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError):
+        return {}
+    return entries if isinstance(entries, dict) else {}
+
+
+def beijing_date(fetched_at):
+    utc = datetime.strptime(fetched_at, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    return utc.astimezone(BEIJING).date()
+
+
+def previous_day(fetched_at, old):
+    if old is None:
+        return None
+    today = beijing_date(fetched_at)
+    yesterday = today - timedelta(days=1)
+    last_day = beijing_date(old["fetched_at"])
+    if last_day == yesterday:
+        names = []
+        for rank, row in enumerate(old["items"], 1):
+            if not isinstance(row, dict) or type(row.get("rank")) is not int or row["rank"] != rank:
+                return None
+            names.append(row.get("full_name"))
+    elif last_day == today:
+        # A same-day refresh must not turn the preceding two-hour window into yesterday.
+        baseline = old.get("previous_day")
+        if not isinstance(baseline, dict) or baseline.get("date") != yesterday.isoformat():
+            return None
+        names = baseline.get("names")
+    else:
+        return None
+    if (not isinstance(names, list) or not MIN_ITEMS <= len(names) <= MAX_ITEMS
+            or not all(valid_repo(name) for name in names)
+            or len({name.lower() for name in names}) != len(names)):
+        return None
+    return {"date": yesterday.isoformat(), "names": names}
+
+
+def enrich_snapshot(board, old, descriptions):
+    result = dict(board, items=[row.copy() for row in board["items"]])
+    for row in result["items"]:
+        row.pop("description_zh", None)
+        text = descriptions.get(row["full_name"].lower())
+        if isinstance(text, str):
+            text = text.strip()
+            if 0 < len(text) <= 320 and text.isprintable():
+                row["description_zh"] = text
+    result.pop("previous_day", None)
+    baseline = previous_day(board["fetched_at"], old)
+    if baseline:
+        result["previous_day"] = baseline
+    return result
+
+
+def issue_body(board):
+    data = board.copy()
+    while True:
+        body = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+        # Avoid notifying mentioned accounts or creating cross-references in Markdown.
+        body = body.replace("@", r"\u0040").replace("#", r"\u0023").replace("<", r"\u003c")
+        if len(body.encode("utf-8")) <= 60000:
+            return body
+        if "previous_day" in data:
+            del data["previous_day"]
+        elif any("description_zh" in row for row in data["items"]):
+            data["items"] = [{k: v for k, v in row.items() if k != "description_zh"}
+                             for row in data["items"]]
+        else:
+            raise ValueError("Snapshot exceeds Issue size budget")
 
 
 def request(url, method="GET", data=None):
@@ -122,18 +203,16 @@ def find_issue():
 
 
 def publish(board, initialize=False):
-    body = json.dumps(board, ensure_ascii=False, separators=(",", ":"))
-    # Avoid notifying mentioned accounts or creating cross-references in Markdown.
-    body = body.replace("@", r"\u0040").replace("#", r"\u0023").replace("<", r"\u003c")
-    if len(body.encode()) > 60000:
-        raise ValueError("Snapshot exceeds Issue size budget")
     current = find_issue()
+    old = None
     if current:
         old = previous_body(current)
         if len(board["items"]) * 2 < len(old["items"]):
             raise ValueError("Daily list lost over half its entries")
         if board["fetched_at"] <= old["fetched_at"]:
             raise ValueError("Snapshot is not newer than the published one")
+    body = issue_body(enrich_snapshot(board, old, load_descriptions()))
+    if current:
         Path("previous-trending.json").write_text(current["body"], encoding="utf-8")
         path = "/issues/%d" % current["number"]
         latest = api(path)

@@ -6,154 +6,41 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-.repo_bg_view {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+.repo-link, .repo-message {
+  font-size: 28px;
+  padding: 36px 24px;
+  text-align: center;
+  color: var(--secondary);
+  word-break: break-all;
+}
+
+.repo-link {
+  color: var(--link, #0366d6);
+}
+
+.repo-preview {
   width: 100%;
-  background-color: var(--header);
-
-  .repo_info_title {
-    color: #ffffff;
-    font-size: 50px;
-    margin: 5px 25px;
-    text-align: center;
-  }
-
-  .fork {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    margin-bottom: 10px;
-
-    .fork_title {
-      margin-left: 10px;
-      color: #fff;
-      font-size: 30px;
-    }
-  }
-
-  .repo_info_desc {
-    text-align: center;
-    color: #ffffff;
-    font-size: 30px;
-    margin: 5px 25px 90px 25px;
-  }
-}
-
-.repo_number_view {
-  display: flex;
-  flex-direction: column;
-  margin-top: -70px;
-  border-radius: 10px;
-  width: 700px;
+  box-sizing: border-box;
+  padding: 36px 32px 0;
+  text-align: center;
   background-color: var(--surface);
-  box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.05);
 
-  .repo_number_item_view {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-around;
-    margin: 30px 0;
-
-    .repo_number_item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .repo_number_title {
-      color: var(--text);
-      font-size: 34px;
-    }
+  .repo-name, .repo-snapshot {
+    display: block;
+    word-break: break-all;
+    line-height: 1.5;
   }
 
-  .share_item_view {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-around;
-    margin: 0 0 15px 0;
+  .repo-name {
+    color: var(--text);
+    font-weight: 600;
+    font-size: 36px;
   }
-}
 
-.repo_share_view {
-  display: flex;
-  flex-direction: row;
-  justify-content: space-around;
-  margin-top: 20px;
-  border-radius: 10px;
-  width: 700px;
-  background-color: var(--surface);
-  box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.05);
-
-  .repo_share_item {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    background-color: var(--surface);
-    margin: 15px 0;
-
-    .repo_share_title {
-      color: var(--text);
-      font-size: 32px;
-    }
-  }
-}
-
-.repo_info_list_view {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  background-color: var(--surface);
-  width: 700px;
-  margin-top: 20px;
-  border-radius: 10px;
-  box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.05);
-
-  .repo_info_list {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    background-color: var(--surface);
-    width: 90%;
-    height: 90px;
-
-    .list_title {
-      text-align: center;
-      color: var(--text);
-      font-size: 32px;
-    }
-
-    .list_content {
-      display: flex;
-      flex-direction: row;
-      justify-content: center;
-      background-color: var(--surface);
-    }
-
-    .list_content_title {
-      color: var(--muted);
-      font-size: 30px;
-      background-color: var(--surface);
-      padding: 0 20px;
-      margin-top: 5px;
-    }
-
-    .tag {
-      margin-right: 20px;
-      background-color: #ff4949;
-      font-size: 30px;
-      height: 40px;
-      border-radius: 20px;
-      color: #fff;
-      padding: 0 20px;
-      margin-top: 5px;
-    }
+  .repo-snapshot {
+    margin-top: 16px;
+    font-size: 26px;
+    color: var(--secondary);
   }
 }
 
@@ -190,50 +77,4 @@
     margin-left: 10px;
     margin-right: 10px;
   }
-}
-
-.ad {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-top: 20px;
-  margin-bottom: 30px;
-  width: 700px;
-
-  .support {
-    margin-bottom: 10px;
-    text-align: center;
-    color: #ff4949;
-    font-size: 30px;
-  }
-}
-
-.home_view {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  position: fixed;
-  right: 50px;
-  bottom: 100px;
-  width: 100px;
-  height: 100px;
-  border-radius: 50px;
-  background-color: #ef5350;
-}
-
-.action_button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  background: none;
-}
-
-.action_button_title {
-  font-size: 34px;
-  color: var(--text);
-  margin-top: -45px;
-}
-
-.action_button::after {
-  border: none;
 }

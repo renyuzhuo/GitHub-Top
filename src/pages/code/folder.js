@@ -4,15 +4,13 @@ import ThemePage from '../../components/common/themePage'
 import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import ContentListItem from '../../components/account/contentListItem'
 
-import api from '../../service/api'
+import { request, requestError } from '../../service/api'
+import { repoName } from '../../service/repository'
+import { errorMessage } from '../../utils/feedback'
 
 import './folder.less'
 
 class ContentList extends Component {
-
-  config = {
-    navigationBarTitleText: 'Code'
-  }
 
   constructor(props) {
     super(props)
@@ -20,53 +18,46 @@ class ContentList extends Component {
       repo: null,
       path: null,
       name: null,
+      error: '',
       dataList: []
     }
   }
 
-  componentWillReceiveProps (nextProps) {
-    console.log(this.props, nextProps)
-  }
-
   componentWillMount() {
-    let params = this.$router.params
-    let path = params.path || null
-    let name = params.name || null
-    this.setState({
-      repo: params.repo,
-      path: path,
-      name: name
-    })
+    const { repo, path, name } = this.$router.params
+    this.setState({ repo: repoName(repo), path, name })
   }
 
   componentDidMount() {
     const { repo, name } = this.state
-    Taro.setNavigationBarTitle({
-      title: name || repo.split('/')[1]
-    })
+    if (repo) Taro.setNavigationBarTitle({ title: name || repo.split('/')[1] })
     this.getContents()
   }
 
-  componentWillUnmount () { }
+  config = {
+    navigationBarTitleText: 'Code'
+  }
 
-  componentDidShow () { }
-
-  componentDidHide () { }
-
-  getContents() {
-    let that = this
+  async getContents() {
     const { repo, path } = this.state
+    if (!repo) {
+      this.setState({ error: '仓库地址无效' })
+      return
+    }
     let url = '/repos/' + repo + '/contents'
     if (path) {
       url = url + '/' + path
     }
     Taro.showLoading({title: GLOBAL_CONFIG.LOADING_TEXT})
-    api.get(url).then((res)=>{
-      that.setState({
-        dataList: res.data
-      })
+    try {
+      const { data } = await request(url)
+      if (!Array.isArray(data) || data.some(item => !item || !item.name)) throw requestError('invalid')
+      this.setState({ dataList: data, error: '' })
+    } catch (error) {
+      this.setState({ error: error.code === 'auth' ? '目录加载失败' : errorMessage(error, '目录加载失败') })
+    } finally {
       Taro.hideLoading()
-    })
+    }
   }
 
   handleItemClick(item) {
@@ -82,13 +73,14 @@ class ContentList extends Component {
   }
 
   render () {
-    const { dataList } = this.state
+    const { dataList, error } = this.state
     return (
       <ThemePage layout='content'>
+        {error && <View onClick={this.getContents.bind(this)}>{error} · 点击重试</View>}
         {
-          dataList.map((item, index) => {
+          dataList.map(item => {
             return (
-              <View key={item.id} onClick={this.handleItemClick.bind(this, item)}>
+              <View key={item.path} onClick={this.handleItemClick.bind(this, item)}>
                 <ContentListItem item={item} />
               </View>
             )

@@ -1,153 +1,65 @@
 import Taro, { Component } from '@tarojs/taro'
 import { View } from '@tarojs/components'
-import ThemePage from '../../components/common/themePage'
-import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import FollowItem from '../../components/account/followItem'
-import { REFRESH_STATUS } from '../../constants/status'
-import Empty from '../../components/index/empty'
 import LoadMore from '../../components/common/loadMore'
+import ThemePage from '../../components/common/themePage'
+import { listPage, requestError } from '../../service/api'
+import { createPager, initialPage } from '../../utils/pagination'
 
 import './follow.less'
-import api from "../../service/api";
 
-class Follow extends Component {
+export default class Follow extends Component {
+
+  constructor(props) {
+    super(props)
+    this.state = initialPage()
+  }
+
+  componentDidMount() {
+    const { type, username } = this.$router.params
+    const valid = type === 'followers' || type === 'following'
+    if (valid) Taro.setNavigationBarTitle({ title: type === 'followers' ? 'Followers' : 'Following' })
+    const user = username ? '/users/' + username : '/user'
+    const load = async page => {
+      if (!valid) throw requestError('invalid')
+      const { items, hasMore } = await listPage(user + '/' + type, page, {}, username ? 'optional' : 'required')
+      return { items: items.filter(item => item && item.login), hasMore }
+    }
+    this.pager = createPager(load, state => this.setState(state))
+    this.pager.refresh()
+  }
+
+  componentWillUnmount() {
+    this.pager.dispose()
+  }
 
   config = {
     enablePullDownRefresh: true
   }
 
-  constructor(props) {
-    super(props)
-    this.state = {
-      url: '',
-      page: 1,
-      dataList: [],
-      refresh_status: REFRESH_STATUS.NORMAL
-    }
-  }
-
-  componentWillReceiveProps (nextProps) {
-    console.log(this.props, nextProps)
-  }
-
-  componentWillMount() {
-    let params = this.$router.params
-    let type = params.type
-    let username = params.username
-    let url = ''
-    let title = ''
-    if (type === 'followers') {
-      // Followers
-      url = '/user/followers'
-      if (username) {
-        url = '/users/' + username + '/followers'
-      }
-      title = 'Followers'
-    } else if (type === 'following') {
-      // Following
-      url = '/user/following'
-      if (username) {
-        url = '/users/' + username + '/following'
-      }
-      title = 'Following'
-    }
-
-    Taro.setNavigationBarTitle({
-      title: title
-    })
-
-    this.setState({
-      url: url
-    })
-  }
-
-  componentDidMount() {
-    Taro.showLoading({title: GLOBAL_CONFIG.LOADING_TEXT})
-    this.getDataist()
-  }
-
-  componentWillUnmount () { }
-
-  componentDidShow () { }
-
-  componentDidHide () { }
-
-  handleClickedItem(item) {
-    Taro.navigateTo({
-      url: '/pages/account/developerInfo?username=' + item.login
-    })
-  }
-
   onPullDownRefresh() {
-    let that = this
-    this.setState({
-      page: 1
-    }, ()=>{
-      that.getDataist()
-    })
+    this.pager.refresh(true)
   }
 
   onReachBottom() {
-    const { page, refresh_status } = this.state
-    if (refresh_status !== REFRESH_STATUS.NO_MORE_DATA) {
-      let that = this
-      this.setState({
-        page: page + 1
-      }, ()=>{
-        that.getDataist()
-      })
-    }
+    this.pager.more()
   }
 
-  getDataist() {
-    let that = this
-    const { url, page, dataList } = this.state
-
-    if (page !== 1) {
-      that.setState({
-        refresh_status: REFRESH_STATUS.REFRESHING
-      })
-    }
-
-    let params = {
-      page: page,
-      per_page: GLOBAL_CONFIG.PER_PAGE
-    }
-    api.get(url, params).then((res)=>{
-      if (page === 1) {
-        that.setState({
-          dataList: res.data
-        })
-      } else {
-        that.setState({
-          dataList: dataList.concat(res.data)
-        })
-      }
-      let status = res.data.length < GLOBAL_CONFIG.PER_PAGE ? REFRESH_STATUS.NO_MORE_DATA : REFRESH_STATUS.NORMAL
-      that.setState({
-        refresh_status: status
-      })
-      Taro.stopPullDownRefresh()
-      Taro.hideLoading()
-    })
+  handleClickedItem(item) {
+    Taro.navigateTo({ url: '/pages/account/developerInfo?username=' + item.login })
   }
 
-  render () {
-    const { dataList, refresh_status } = this.state
-    const itemList = dataList.map((item, index) => {
-      return (
-        <View onClick={this.handleClickedItem.bind(this, item)} key={item.id}>
-          <FollowItem item={item} />
-        </View>
-      )
-    })
+  render() {
+    const { items, status, error } = this.state
     return (
       <ThemePage layout='content'>
-        {dataList.length > 0 ? itemList : <Empty />}
-        <LoadMore status={refresh_status} />
+        {items.map(item => (
+          <View key={item.id} onClick={this.handleClickedItem.bind(this, item)}>
+            <FollowItem item={item} />
+          </View>
+        ))}
+        <LoadMore status={status} error={error} empty={!items.length} onMore={this.onReachBottom.bind(this)} />
       </ThemePage>
     )
   }
 }
-
-export default Follow

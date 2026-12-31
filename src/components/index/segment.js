@@ -1,7 +1,6 @@
 import Taro, { Component } from '@tarojs/taro'
 import PropTypes from 'prop-types';
 import { View } from '@tarojs/components'
-import { AtIcon } from 'taro-ui'
 
 import Tab from './tab'
 
@@ -19,12 +18,6 @@ export default class Segment extends Component {
     current: 0,
     onTabChange: () => {},
     tabList: []
-  }
-
-  onActionSearch () {
-    Taro.navigateTo({
-      url: '/pages/search/index'
-    })
   }
 
   render() {

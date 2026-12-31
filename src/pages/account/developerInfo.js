@@ -1,35 +1,27 @@
 import Taro, { Component } from '@tarojs/taro'
 import {Image, Text, View, Button} from '@tarojs/components'
-import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import { AtAvatar, AtIcon } from 'taro-ui'
+import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import ThemePage from '../../components/common/themePage'
 import { NAVIGATE_TYPE } from '../../constants/navigateType'
 import { hasLogin } from '../../utils/common'
-import api from '../../service/api'
+import { request, requestError } from '../../service/api'
+import { errorMessage, requireLogin } from '../../utils/feedback'
 
 import './developerInfo.less'
-import {baseUrl} from "../../service/config";
 
 class DeveloperInfo extends Component {
-
-  config = {
-    navigationBarTitleText: '',
-    enablePullDownRefresh: true
-  }
 
   constructor(props) {
     super(props)
     this.state = {
       username: '',
       developerInfo: null,
-      isFollowed: false,
+      error: '',
+      isFollowed: null,
       isShare: false,
       isMe: false
     }
-  }
-
-  componentWillReceiveProps (nextProps) {
-    console.log(this.props, nextProps)
   }
 
   componentWillMount() {
@@ -45,70 +37,74 @@ class DeveloperInfo extends Component {
     this.getDeveloperInfo()
   }
 
-  componentWillUnmount () { }
+  componentDidShow() {
+    if (this.state.developerInfo && this.account !== Taro.getStorageSync('myId')) this.checkFollowing()
+  }
 
-  componentDidShow () { }
-
-  componentDidHide () { }
+  config = {
+    navigationBarTitleText: '',
+    enablePullDownRefresh: true
+  }
 
   onPullDownRefresh() {
     this.getDeveloperInfo()
   }
 
-  getDeveloperInfo() {
+  async getDeveloperInfo() {
     const { username } = this.state
-    let that = this
-    let url = '/users/' + username
-    api.get(url).then((res)=>{
-      that.setState({
-        developerInfo: res.data,
-        isMe: res.data.id === Taro.getStorageSync('myId')
-      }, ()=>{
-        that.checkFollowing()
-      })
+    try {
+      const { data } = await request('/users/' + username)
+      if (!data || !data.id || !data.login) throw requestError('invalid')
+      this.setState({ developerInfo: data, error: '' }, () => this.checkFollowing())
+    } catch (error) {
+      this.setState({ error: errorMessage(error, '资料加载失败') })
+    } finally {
       Taro.hideLoading()
-    })
-  }
-
-  checkFollowing() {
-    if (hasLogin()) {
-      let that = this
-      const { username, isMe } = this.state
-
-      if (isMe){
-        return
-      }
-
-      let url = '/user/following/' + username
-      api.get(url).then((res)=>{
-        Taro.stopPullDownRefresh()
-        that.setState({
-          isFollowed: res.statusCode === 204
-        })
-      })
+      Taro.stopPullDownRefresh()
     }
   }
 
-  handleFollow() {
+  async checkFollowing() {
+    if (this.followPending) return
+    const { username, developerInfo } = this.state
+    this.account = Taro.getStorageSync('myId')
+    const isMe = developerInfo.id === this.account
+    this.setState({ isMe, isFollowed: null })
+    if (isMe || !hasLogin()) return
+    const check = {}
+    this.followCheck = check
+    try {
+      const { statusCode } = await request('/user/following/' + username, {
+        auth: 'required', accept: [204, 404]
+      })
+      if (this.followCheck === check) this.setState({ isFollowed: statusCode === 204 })
+    } catch (error) {
+      if (this.followCheck === check && error.code !== 'auth') {
+        Taro.showToast({ title: errorMessage(error, '无法获取关注状态'), icon: 'none' })
+      }
+    } finally {
+      if (this.followCheck === check) this.followCheck = null
+    }
+  }
+
+  async handleFollow() {
+    if (this.followPending || this.followCheck || !requireLogin()) return
     const { isFollowed, username } = this.state
-    let url = '/user/following/' + username
-    let that = this
-    if (isFollowed) {
-      api.delete(url).then((res)=>{
-        if (res.statusCode === 204) {
-          that.setState({
-            isFollowed: false
-          })
-        }
+    if (isFollowed === null || this.account !== Taro.getStorageSync('myId')) {
+      return this.checkFollowing()
+    }
+    this.followPending = true
+    try {
+      await request('/user/following/' + username, {
+        method: isFollowed ? 'DELETE' : 'PUT', auth: 'required', accept: [204]
       })
-    } else {
-      api.put(url).then((res)=>{
-        if (res.statusCode === 204) {
-          that.setState({
-            isFollowed: true
-          })
-        }
-      })
+      this.setState({ isFollowed: !isFollowed })
+    } catch (error) {
+      this.setState({ isFollowed: null })
+      const title = error.code === 'auth' ? '会话已变化，请重试' : errorMessage(error, '操作失败，请重试')
+      Taro.showToast({ title, icon: 'none' })
+    } finally {
+      this.followPending = false
     }
   }
 
@@ -150,8 +146,9 @@ class DeveloperInfo extends Component {
       }
     }
   }
-  onShareAppMessage(obj) {
+  onShareAppMessage() {
     const { developerInfo } = this.state
+    if (!developerInfo) return
     return {
       title: (developerInfo.name || developerInfo.login) + ' - GitHub',
       path: '/pages/account/developerInfo?username=' + developerInfo.login + '&share=true'
@@ -166,7 +163,6 @@ class DeveloperInfo extends Component {
 
   onClickBlog() {
     const { developerInfo } = this.state
-    let that = this
     if (!developerInfo || !developerInfo.blog) {
       return
     }
@@ -177,7 +173,6 @@ class DeveloperInfo extends Component {
 
   onClickEmail() {
     const { developerInfo } = this.state
-    let that = this
     if (!developerInfo || !developerInfo.email) {
       return
     }
@@ -187,31 +182,38 @@ class DeveloperInfo extends Component {
   }
 
   render() {
-    const { developerInfo, isFollowed, isShare, isMe } = this.state
-    if (!developerInfo) return <ThemePage />
+    const { developerInfo, isFollowed, isShare, isMe, error } = this.state
+    // Taro 1 evaluates component props and computed text before the template branch.
+    const blog = (developerInfo && developerInfo.blog) || '--'
+    if (!developerInfo) return (
+      <ThemePage layout='content'>
+        {error && <View onClick={this.onPullDownRefresh}>{error} · 点击重试</View>}
+      </ThemePage>
+    )
     return (
       <ThemePage layout='content'>
-        <Image className='account_bg' src={require('../../assets/images/account_bg.png')}/>
+        {error && <View onClick={this.onPullDownRefresh}>{error} · 点击重试</View>}
+        <Image className='account_bg' src={require('../../assets/images/account_bg.png')} />
         <View className='user_info'>
-          <AtAvatar className='avatar' circle image={developerInfo.avatar_url}/>
+          <AtAvatar className='avatar' circle image={developerInfo && developerInfo.avatar_url} />
           <Text className='username'>
             {developerInfo.name || developerInfo.login}
           </Text>
           <View className='login_name'>@{developerInfo.login}</View>
         </View>
         <View className='info_view'>
-          {developerInfo.bio.length > 0 && <View className='bio'>{developerInfo.bio}</View>}
+          {developerInfo.bio && <View className='bio'>{developerInfo.bio}</View>}
           <View className='item_view'>
             <View className='item' onClick={this.handleNavigate.bind(this, NAVIGATE_TYPE.REPOS)}>
               <View className='title'>{developerInfo.public_repos}</View>
               <View className='desc'>Repos</View>
             </View>
-            <View className='line'/>
+            <View className='line' />
             <View className='item' onClick={this.handleNavigate.bind(this, NAVIGATE_TYPE.FOLLOWERS)}>
               <View className='title'>{developerInfo.followers}</View>
               <View className='desc'>Followers</View>
             </View>
-            <View className='line'/>
+            <View className='line' />
             <View className='item' onClick={this.handleNavigate.bind(this, NAVIGATE_TYPE.FOLLOWING)}>
               <View className='title'>{developerInfo.following}</View>
               <View className='desc'>Following</View>
@@ -240,29 +242,26 @@ class DeveloperInfo extends Component {
         <View className='list_view'>
           <View className='list'>
             <View className='list_title'>Email</View>
-            <View className='list_content' onClick={this.onClickEmail.bind(this)}>{developerInfo.email.length > 0 ? developerInfo.email : '--'}</View>
+            <View className='list_content' onClick={this.onClickEmail.bind(this)}>{developerInfo.email || '--'}</View>
           </View>
           <View className='list'>
             <View className='list_title'>Blog</View>
-            <View className='list_content' onClick={this.onClickBlog.bind(this)}>{developerInfo.blog.length > 0 ? (developerInfo.blog.length > 25 ? developerInfo.blog.slice(0, 20) + '...' : developerInfo.blog) : '--'}</View>
+            <View className='list_content' onClick={this.onClickBlog.bind(this)}>{blog.length > 25 ? blog.slice(0, 20) + '...' : blog}</View>
           </View>
           <View className='list'>
             <View className='list_title'>Company</View>
-            <View className='list_content'>{developerInfo.company.length > 0 ? developerInfo.company : '--'}</View>
+            <View className='list_content'>{developerInfo.company || '--'}</View>
           </View>
           <View className='list'>
             <View className='list_title'>Location</View>
-            <View className='list_content'>{developerInfo.location.length > 0 ? developerInfo.location : '--'}</View>
+            <View className='list_content'>{developerInfo.location || '--'}</View>
           </View>
         </View>
         <View className='bottom_view' />
         {
           isShare &&
           <View className='home_view' onClick={this.onClickedHome.bind(this)}>
-            <AtIcon prefixClass='ion'
-                    value='ios-home'
-                    size='30'
-                    color='#fff' />
+            <AtIcon prefixClass='ion' value='ios-home' size='30' color='#fff' />
           </View>
         }
       </ThemePage>

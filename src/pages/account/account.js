@@ -9,9 +9,13 @@ import store from '../../store'
 import { USERINFO } from '../../constants/user'
 import { hasLogin } from '../../utils/common'
 import ThemePage from '../../components/common/themePage'
+import LocalLibrary from '../../components/account/localLibrary'
 import { getTheme, setTheme, THEME_CHANGE } from '../../service/theme'
 
-import api from '../../service/api'
+import { request, requestError } from '../../service/api'
+import { applyNotificationDot } from '../../service/notifications'
+import { checkStar, setStar } from '../../service/repository'
+import { errorMessage, requireLogin } from '../../utils/feedback'
 import './account.less'
 
 class Index extends Component {
@@ -21,13 +25,14 @@ class Index extends Component {
     this.state = {
       ...getTheme(),
       isLogin: false,
+      loadingAccount: false,
+      libraryKey: 0,
       hasStar: true
     }
   }
 
   componentDidMount() {
     Taro.eventCenter.on(THEME_CHANGE, this.updateTheme, this)
-    Taro.showLoading({ title: GLOBAL_CONFIG.LOADING_TEXT })
     this.getUserInfo()
   }
 
@@ -53,48 +58,51 @@ class Index extends Component {
   }
 
   componentDidShow() {
-    this.setState({ isLogin: hasLogin() })
-    if (hasLogin() && this.props.userInfo) this.checkStarring()
+    applyNotificationDot()
+    const isLogin = hasLogin()
+    this.setState({ isLogin, libraryKey: this.state.libraryKey + 1 })
+    if (isLogin && this.props.userInfo) this.checkStarring()
   }
 
   onPullDownRefresh() {
+    this.setState({ libraryKey: this.state.libraryKey + 1 })
     this.getUserInfo()
   }
 
   async getUserInfo() {
     const authorization = Taro.getStorageSync('Authorization')
-    if (!authorization) {
-      Taro.hideLoading()
-      Taro.stopPullDownRefresh()
-      return
-    }
+    let message
     try {
-      const res = await api.get('/user')
+      if (!authorization) return
+      this.setState({ isLogin: true, loadingAccount: true })
+      const { data } = await request('/user', { auth: 'required' })
       if (authorization !== Taro.getStorageSync('Authorization')) return
-      if (res.statusCode !== 200 || !res.data || !res.data.id) {
-        Taro.showToast({ title: '无法获取账号信息，请稍后重试', icon: 'none' })
-        return
-      }
-      store.dispatch({ type: USERINFO, payload: { data: res.data } })
+      if (!data || !data.id || !data.login) throw requestError('invalid')
+      store.dispatch({ type: USERINFO, payload: { data } })
       this.checkStarring()
     } catch (error) {
-      Taro.showToast({ title: '请检查网络后重试', icon: 'none' })
+      if (error.code !== 'auth' && authorization === Taro.getStorageSync('Authorization')) {
+        message = errorMessage(error, '无法获取账号信息，请稍后重试')
+      }
     } finally {
-      Taro.hideLoading()
       Taro.stopPullDownRefresh()
-      this.setState({ isLogin: hasLogin() })
+      this.setState({ isLogin: hasLogin(), loadingAccount: false })
     }
+    if (message) Taro.showToast({ title: message, icon: 'none' })
   }
 
-  checkStarring() {
-    if (hasLogin()) {
-      const id = Taro.getStorageSync('myId')
-      let url = '/user/starred/renyuzhuo/GitHub-Top'
-      api.get(url).then((res) => {
-        if (id === Taro.getStorageSync('myId')) {
-          this.setState({ hasStar: res.statusCode === 204 })
-        }
-      }).catch(() => Taro.showToast({ title: '无法获取 Star 状态', icon: 'none' }))
+  async checkStarring() {
+    if (!hasLogin()) return
+    const id = Taro.getStorageSync('myId')
+    try {
+      const hasStar = await checkStar('renyuzhuo/GitHub-Top')
+      if (id === Taro.getStorageSync('myId')) this.setState({ hasStar })
+    } catch (error) {
+      if (error.code === 'auth') {
+        this.setState({ isLogin: hasLogin() })
+      } else if (id === Taro.getStorageSync('myId')) {
+        Taro.showToast({ title: errorMessage(error, '无法获取 Star 状态'), icon: 'none' })
+      }
     }
   }
 
@@ -141,12 +149,10 @@ class Index extends Component {
         this.handleStar()
       }
         break
-      case NAVIGATE_TYPE.NOTIFICATION:{
-        Taro.navigateTo({
-          url: '/pages/notification/notification'
-        })
+      case NAVIGATE_TYPE.NOTIFICATION: {
+        if (requireLogin()) Taro.navigateTo({ url: '/pages/notification/notification' })
       }
-      break
+        break
       default: {
       }
     }
@@ -154,8 +160,7 @@ class Index extends Component {
 
   retryOrLogin() {
     if (hasLogin()) {
-      Taro.showLoading({ title: GLOBAL_CONFIG.LOADING_TEXT })
-      this.getUserInfo()
+      if (!this.state.loadingAccount) this.getUserInfo()
     } else {
       this.login()
     }
@@ -167,26 +172,33 @@ class Index extends Component {
     })
   }
 
-  handleStar() {
+  async handleStar() {
+    if (this.starring || !requireLogin()) return
+    this.starring = true
     Taro.showLoading({ title: GLOBAL_CONFIG.LOADING_TEXT })
-    let url = '/user/starred/renyuzhuo/GitHub-Top'
-    api.put(url).then((res) => {
+    let message
+    try {
+      await setStar('renyuzhuo/GitHub-Top', true)
+      this.setState({ hasStar: true })
+    } catch (error) {
+      this.setState({ isLogin: hasLogin() })
+      message = error.code === 'auth' ? '会话已变化，请重试' : errorMessage(error, 'Star 失败，请重试')
+    } finally {
+      this.starring = false
       Taro.hideLoading()
-      if (res.statusCode === 204) {
-        Taro.showToast({
-          title: 'Thank you!',
-          icon: 'success'
-        })
-        setTimeout(() => {
-          this.getUserInfo()
-        }, 1000)
-      }
-    })
+    }
+    if (message) {
+      Taro.showToast({ title: message, icon: 'none' })
+      return
+    }
+    Taro.showToast({ title: 'Thank you!', icon: 'success' })
+    setTimeout(() => this.getUserInfo(), 1000)
   }
 
   render() {
-    const { isLogin, hasStar, nightMode, followWechat } = this.state
+    const { isLogin, loadingAccount, hasStar, nightMode, followWechat, libraryKey } = this.state
     const { userInfo } = this.props
+    const accountAction = loadingAccount ? '账号加载中' : '重新加载账号'
 
     let repo_counts = userInfo ? Number(userInfo.public_repos) : 0
     if (userInfo && userInfo.owned_private_repos > 0) {
@@ -226,6 +238,36 @@ class Index extends Component {
                   </View>
                 </View>
               </View>
+            </View>
+          ) : (
+            <View className='content'>
+              <View className='guest-header'>
+                <Image mode='aspectFit' className='logo' src={require('../../assets/images/octocat.png')} />
+                <View className='login_button' onClick={this.retryOrLogin.bind(this)}>
+                  {isLogin ? accountAction : '登录 GitHub'}
+                </View>
+              </View>
+              {isLogin && (
+                <View className='guest-about' onClick={this.handleNavigate.bind(this, NAVIGATE_TYPE.ABOUT)}>关于与退出登录</View>
+              )}
+            </View>
+          )
+        }
+        <View className='content'>
+          <View className='list_view'>
+            <View className='list notification-entry' onClick={this.handleNavigate.bind(this, NAVIGATE_TYPE.NOTIFICATION)}>
+              <AtIcon value='bell' size='20' color='var(--text)' />
+              <Text className='list_title'>通知</Text>
+              <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='var(--muted)' />
+            </View>
+          </View>
+        </View>
+        <View className='library-slot'>
+          <LocalLibrary refreshKey={libraryKey} />
+        </View>
+        {
+          isLogin && userInfo && (
+            <View className='content'>
               {
                 !hasStar && (
                   <View className='list_view'>
@@ -243,10 +285,6 @@ class Index extends Component {
                 </View>
                 <View className='list' onClick={this.handleNavigate.bind(this, NAVIGATE_TYPE.ISSUES)}>
                   <View className='list_title'>Issues</View>
-                  <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='var(--muted)' />
-                </View>
-                <View className='list' onClick={this.handleNavigate.bind(this, NAVIGATE_TYPE.NOTIFICATION)}>
-                  <View className='list_title'>Notifications</View>
                   <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='var(--muted)' />
                 </View>
               </View>
@@ -285,25 +323,10 @@ class Index extends Component {
                   <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='var(--muted)' />
                 </View>
               </View>
-              <View className='bottom_view' />
             </View>
-          ) : (
-              <View className='content'>
-                <Image mode='aspectFit'
-                  className='logo'
-                  src={require('../../assets/images/octocat.png')}
-                />
-                <View className='login_button'
-                  onClick={this.retryOrLogin.bind(this)}
-                >
-                  {isLogin ? '重新加载账号' : '登录 GitHub'}
-                </View>
-                {isLogin && (
-                  <View onClick={this.handleNavigate.bind(this, NAVIGATE_TYPE.ABOUT)}>关于与退出登录</View>
-                )}
-              </View>
-            )
+          )
         }
+        <View className='bottom_view' />
       </ThemePage>
     )
   }

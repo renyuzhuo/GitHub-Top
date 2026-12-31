@@ -24,15 +24,18 @@
   justify-content: center;
   flex-direction: row;
   position: fixed;
-  bottom: 60px;
+  bottom: 45px;
+  bottom: calc(45px + env(safe-area-inset-bottom));
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
   z-index: 888;
   background: #ef5350;
   height: 70px;
   border-radius: 35px;
   opacity: 0.95;
   padding: 0 30px;
+  max-width: 450px;
+  box-sizing: border-box;
   color: white;
   font-size: 33px;
 }
@@ -41,5 +44,8 @@
   color: white;
   font-size: 33px;
   margin: 0 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 

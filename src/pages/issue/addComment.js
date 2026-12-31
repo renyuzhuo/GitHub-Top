@@ -1,26 +1,24 @@
 import Taro, { Component } from '@tarojs/taro'
 import { View } from '@tarojs/components'
-import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import { AtTextarea, AtCheckbox } from 'taro-ui'
+import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import ThemePage from '../../components/common/themePage'
 import { HTTP_STATUS } from '../../constants/status'
 
-import api from '../../service/api'
+import { request } from '../../service/api'
+import { issueTarget } from '../../service/issues'
+import { issueBody } from '../../service/picks'
+import { errorMessage, requireLogin } from '../../utils/feedback'
 
 import './addComment.less'
 
 class AddComment extends Component {
 
-  config = {
-    navigationBarTitleText: 'Comment'
-  }
-
   constructor(props) {
     super(props)
     let checkedList = Taro.getStorageSync('issueEnd')
     this.state = {
-      url: null,
-      comment: null,
+      comment: '',
       checkedList: checkedList ? checkedList : ['open']
     }
     this.checkboxOption = [{
@@ -29,24 +27,13 @@ class AddComment extends Component {
     }]
   }
 
-  componentWillReceiveProps(nextProps) {
-  }
-
   componentWillMount() {
-    let params = this.$router.params
-    this.setState({
-      url: decodeURI(params.url)
-    })
+    this.target = issueTarget(this.$router.params.url, 'comments')
   }
 
-  componentDidMount() {
+  config = {
+    navigationBarTitleText: 'Comment'
   }
-
-  componentWillUnmount() { }
-
-  componentDidShow() { }
-
-  componentDidHide() { }
 
   handleTextareaChange(event) {
     this.setState({
@@ -54,37 +41,40 @@ class AddComment extends Component {
     })
   }
 
-  handleSubmit() {
-    const { comment, url, checkedList } = this.state
-    if (comment.length === 0) {
+  async handleSubmit() {
+    if (this.pending) return
+    const { comment, checkedList } = this.state
+    if (!this.target) {
+      Taro.showToast({ title: '评论地址无效', icon: 'none' })
+      return
+    }
+    if (!comment || !comment.trim()) {
       Taro.showToast({
         title: '评论不可为空',
         icon: 'none'
       })
-    } else {
-      Taro.showLoading({ title: GLOBAL_CONFIG.LOADING_TEXT })
-      let source = '[**提交自 GitHub Top 小程序**](https://github.com/renyuzhuo/GitHub-Top)'
-
-      let body = comment
-      if (checkedList.length !== 0) {
-        body = body + '\n\n' + source
-      }
-
-      let params = {
-        body: body
-      }
-      api.post(url, params).then((res) => {
-        if (res.statusCode === HTTP_STATUS.CREATED) {
-          Taro.navigateBack()
-        } else {
-          Taro.showToast({
-            title: res.data.message,
-            icon: 'none'
-          })
-        }
-        Taro.hideLoading()
-      })
+      return
     }
+    if (!requireLogin()) return
+    const body = issueBody(comment, [], checkedList.length > 0)
+    this.pending = true
+    Taro.showLoading({ title: GLOBAL_CONFIG.LOADING_TEXT })
+    let message
+    try {
+      await request(this.target.path, {
+        method: 'POST', auth: 'required', data: { body }, accept: [HTTP_STATUS.CREATED]
+      })
+    } catch (error) {
+      message = error.code === 'auth' ? '会话已变化，请重试' : errorMessage(error, '提交失败，请重试')
+    } finally {
+      Taro.hideLoading()
+    }
+    if (message) {
+      this.pending = false
+      Taro.showToast({ title: message, icon: 'none' })
+      return
+    }
+    Taro.navigateBack()
   }
 
   onChangeEnd(value) {
@@ -100,7 +90,7 @@ class AddComment extends Component {
         <View className='issue_comment'>
           <AtTextarea
             className='input_comment'
-            height={'300px'}
+            height='300px'
             count={false}
             maxlength={10000}
             value={this.state.comment}

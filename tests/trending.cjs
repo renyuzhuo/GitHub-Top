@@ -15,17 +15,24 @@ function load(file, modules) {
   return exports
 }
 
+const storage = new Map()
 const wx = {
   Component: class {
     setState(next) { Object.assign(this.state, next) }
   },
-  getStorageSync: () => wx.cache,
-  setStorageSync: (key, data) => { wx.cache = data },
+  getStorageSync: key => storage.get(key) || '',
+  setStorageSync: (key, data) => { storage.set(key, data) },
+  eventCenter: { trigger() {} },
   stopPullDownRefresh: () => { wx.stopped++ },
   navigateTo: ({ url }) => { wx.path = url },
   stopped: 0
 }
 const modules = { '@tarojs/taro': wx }
+modules['./config'] = load('src/service/config.js', modules)
+modules['./repository'] = load('src/service/repository.js', modules)
+modules['../../service/repository'] = modules['./repository']
+modules['../../service/library'] = load('src/service/library.js', modules)
+modules['../../service/discoveryMetrics'] = load('src/service/discoveryMetrics.js', modules)
 const trending = load('src/service/trending.js', modules)
 modules['../../service/trending'] = trending
 const Page = load('src/pages/trending/trending.js', modules).default
@@ -93,31 +100,34 @@ test('one public request, progressive display, navigation and refresh failure', 
   assert.equal(page.state.rows.length, 21)
   assert.equal(page.state.hasMore, false)
   page.openRepo(page.state.rows[10].full_name)
-  assert.equal(wx.path, '/pages/repo/repo?url=https://api.github.com/repos/org/name-10')
+  assert.equal(wx.path, '/pages/repo/repo?url=https://api.github.com/repos/org/name-10&from=trending')
   page.componentDidShow()
   assert.equal(calls, 1)
+  const beforeRefresh = { ...page.state }
   wx.request = async () => ({ statusCode: 403 })
   page.onPullDownRefresh()
   await flush()
-  assert.equal(page.state.rows.length, 21)
-  assert.equal(page.state.failed, true)
+  assert.deepEqual(page.state, beforeRefresh)
   assert.equal(wx.stopped, 2)
 })
 
 test('offline cache, bad storage and retry', async () => {
-  wx.cache = trending.parseIssues([issue()])
+  wx.setStorageSync('trending_daily_v1', trending.parseIssues([issue()]))
   wx.request = async () => { throw Error('offline') }
   const warm = new Page()
   warm.componentDidMount()
   assert.equal(warm.state.rows.length, 10)
+  assert.equal(warm.state.loading, false)
+  const cached = { ...warm.state }
   await flush()
-  assert.ok(warm.state.failed)
-  wx.cache = { number: 42, board: {} }
+  assert.deepEqual(warm.state, cached)
+  wx.setStorageSync('trending_daily_v1', { number: 42, board: {} })
   const cold = new Page()
   cold.componentDidMount()
   await flush()
   assert.equal(cold.state.rows.length, 0)
   assert.equal(cold.state.loading, false)
+  assert.equal(cold.state.failed, true)
   wx.request = async () => ({ statusCode: 200, data: [issue()] })
   cold.refresh()
   await flush()

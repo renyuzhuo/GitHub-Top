@@ -1,22 +1,38 @@
 import Taro from '@tarojs/taro'
+import { repoName, repoPath } from './repository'
 
 const CACHE_KEY = 'trending_daily_v1'
 const ISSUES_URL = 'https://api.github.com/repos/renyuzhuo/GitHub-Top/issues'
 const TITLE = '[Trending] GitHub Daily'
-const REPO_NAME = /^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100}$/i
+const MAX_ITEMS = 100
 
 function validName(name) {
-  return typeof name === 'string' && REPO_NAME.test(name) &&
-    !/\/\.{1,2}$/.test(name) && !/\s/.test(name)
+  return typeof name === 'string' && repoName(name) === name
 }
 
 function count(value) {
   return Number.isSafeInteger(value) && value >= 0 ? value : null
 }
 
+function previousDay(board) {
+  const previous = board.previous_day
+  if (!previous || !Array.isArray(previous.names) || previous.names.length < 5 ||
+      previous.names.length > MAX_ITEMS) return null
+  const yesterday = chinaTime(Date.parse(board.fetched_at) - 24 * 3600000).slice(0, 10)
+  if (previous.date !== yesterday) return null
+
+  // Skipping a bad name would change the rank of every item after it.
+  const seen = new Set()
+  for (const name of previous.names) {
+    if (!validName(name) || seen.has(name.toLowerCase())) return null
+    seen.add(name.toLowerCase())
+  }
+  return { date: yesterday, names: previous.names.slice() }
+}
+
 function validate(board) {
   if (!board || board.schema_version !== 1 || board.period !== 'daily' ||
-      !Array.isArray(board.items) || !board.items.length || board.items.length > 100 ||
+      !Array.isArray(board.items) || !board.items.length || board.items.length > MAX_ITEMS ||
       !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(board.fetched_at) ||
       !Number.isFinite(Date.parse(board.fetched_at))) {
     throw new Error('Invalid Trending snapshot')
@@ -28,7 +44,7 @@ function validate(board) {
       throw new Error('Invalid Trending repository')
     }
     seen[item.full_name.toLowerCase()] = true
-    return {
+    const row = {
       rank: item.rank,
       full_name: item.full_name,
       description: typeof item.description === 'string' ? item.description.slice(0, 320) : '',
@@ -36,8 +52,16 @@ function validate(board) {
       stars_today: count(item.stars_today),
       stargazers_count: count(item.stargazers_count)
     }
+    const zh = typeof item.description_zh === 'string' ? item.description_zh.trim() : ''
+    if (zh && zh.length <= 320 && !/[\x00-\x1f\x7f-\x9f\u2028\u2029]/.test(zh)) row.description_zh = zh
+    // Public board rows normally omit visibility. A contrary flag must survive cache reads.
+    if (item.private !== undefined && item.private !== false) row.private = true
+    return row
   })
-  return { schema_version: 1, period: 'daily', fetched_at: board.fetched_at, items }
+  const result = { schema_version: 1, period: 'daily', fetched_at: board.fetched_at, items }
+  const previous = previousDay(board)
+  if (previous) result.previous_day = previous
+  return result
 }
 
 export function readCachedBoard() {
@@ -91,7 +115,7 @@ export function fetchBoard(previous) {
 
 export function detailPath(name) {
   if (!validName(name)) throw new Error('Invalid repository name')
-  return '/pages/repo/repo?url=' + encodeURI('https://api.github.com/repos/' + name)
+  return repoPath(name)
 }
 
 function chinaTime(time) {

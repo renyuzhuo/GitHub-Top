@@ -4,10 +4,17 @@
   align-items: center;
 }
 
+.guest-header {
+  width: 85%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 40px;
+}
+
 .logo {
-  width: 200px;
-  height: 166px;
-  margin-top: 300px;
+  width: 106px;
+  height: 88px;
   filter: var(--logo-filter, none);
 }
 
@@ -15,14 +22,23 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  margin-top: 50px;
-  margin-bottom: 40px;
-  width: 400px;
-  height: 88px;
+  width: 280px;
+  min-height: 84px;
   border-radius: 44px;
   color: #ffffff;
-  font-size: 34px;
+  font-size: 30px;
   background-color: #ef5350;
+}
+
+.guest-about {
+  padding: 24px 12px 0;
+  font-size: 28px;
+  color: var(--secondary);
+}
+
+.library-slot {
+  width: 85%;
+  margin: 30px auto 0;
 }
 
 .account_bg {
@@ -143,6 +159,10 @@
       font-size: 28px;
     }
   }
+}
+
+.notification-entry .list_title {
+  margin: 0 auto 0 16px;
 }
 
 .theme-setting {

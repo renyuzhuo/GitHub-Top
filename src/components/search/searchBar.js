@@ -8,37 +8,32 @@ import './searchBar.less'
 export default class SearchBar extends Component {
 
   static propTypes = {
-    onFocus: PropTypes.func,
+    focused: PropTypes.bool,
+    onBlur: PropTypes.func,
     onClickSearch: PropTypes.func,
   }
 
   static defaultProps = {
-    onFocus: () => { },
+    focused: false,
+    onBlur: () => {},
     onClickSearch: () => {}
   }
 
-  componentWillMount() {
-  }
-
   render() {
-    const { onFocus, onClickSearch } = this.props
+    const { focused, onBlur, onClickSearch } = this.props
     return (
       <View className='content'>
         <View className='search-bar-bg'>
           <AtIcon className='icon' value='search' size='18' color='var(--secondary)' />
           <Input className='search-bar'
-                 type='text'
-                 placeholder='Search what you want...'
-                 confirmType='search'
-                 onFocus={onFocus.bind(this)}
-                 onConfirm={onClickSearch.bind(this)}
+            type='text'
+            placeholder='Search All GitHub'
+            confirmType='search'
+            focus={focused}
+            onBlur={onBlur.bind(this)}
+            onConfirm={onClickSearch.bind(this)}
           />
           <View className='icon' />
-          {/*<AtIcon className='icon'*/}
-                  {/*value='close'*/}
-                  {/*size='18'*/}
-                  {/*color='#666'*/}
-                  {/*onClick={this.onClickClear.bind(this)} />*/}
         </View>
       </View>
     )

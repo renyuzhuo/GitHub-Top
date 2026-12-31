@@ -1,695 +1,107 @@
 import Taro, { Component } from '@tarojs/taro'
-import { View, Text, Button, Navigator } from '@tarojs/components'
-import { GLOBAL_CONFIG } from '../../constants/globalConfig'
+import { View, Text, Button } from '@tarojs/components'
 import { AtIcon } from 'taro-ui'
-import { hasLogin } from '../../utils/common'
-import { HTTP_STATUS } from '../../constants/status'
-import { NAVIGATE_TYPE } from '../../constants/navigateType'
-import Readme from '../../components/repo/readme'
 import ThemePage from '../../components/common/themePage'
-import Painter from '../../components/repo/painter'
-
-import api from '../../service/api'
-
+import PickIntro from '../../components/repo/pickIntro'
+import Readme from '../../components/repo/readme'
+import RepoDetail from '../../components/repo/repoDetail'
+import { loadTop } from '../../service/picks'
+import { loadRepo } from '../../service/repository'
+import { copyRepoLink, createRepoPage, initialDetail } from '../../utils/repoPage'
 import '../repo/repo.less'
 import './top.less'
 
-class Repo extends Component {
+function loadMessage(pick, error, errorCode) {
+  if (!error) return pick ? '正在加载仓库详情...' : '正在获取推荐...'
+  if (errorCode === 'missing') return pick ? '未找到仓库或无权访问' : '暂无推荐项目'
+  if (errorCode === 'invalid') return pick ? '仓库信息无效' : '本期推荐内容无效'
+  if (errorCode === 'server') return pick ? '仓库详情加载失败' : '推荐加载失败'
+  return error
+}
 
-  config = {
-    navigationBarTitleText: '',
-    enablePullDownRefresh: true
-  }
-
+export default class Top extends Component {
   constructor(props) {
     super(props)
-    this.state = {
-      url: '',
-      repo: null,
-      readmeUrl: null,
-      hasStar: false,
-      hasWatching: false,
-      isShare: false,
-      baseUrl: null,
-      posterData: null,
-      body: null,
-      notification: null,
-      isShowIssues: true
-    }
-  }
-
-  componentWillReceiveProps(nextProps) {
-  }
-
-  componentWillMount() {
-    let params = this.$router.params
-    this.setState({
-      url: decodeURI(params.url),
-      isShare: params.share
-    })
+    this.state = initialDetail()
   }
 
   componentDidMount() {
-    Taro.showLoading({ title: GLOBAL_CONFIG.LOADING_TEXT })
-    this.setState({
-      repo: null
-    })
-    this.getRepo()
-    this.getNotification()
+    this.detail = createRepoPage(async (showPick, retryPick) => {
+      const pick = retryPick || await loadTop()
+      if (!showPick(pick)) return
+      const repo = await loadRepo(pick.full_name)
+      return { repo, pick }
+    }, state => this.setState(state), 'top')
+    this.detail.refresh()
   }
 
-  getNotification() {
-    if (!hasLogin()) {
-      return
-    }
-
-    let that = this
-
-    let np = {
-      all: false
-    }
-    api.get('/notifications', np).then(json => {
-      if (json.data.length > 0) {
-        let notice = json.data[0]
-        let lastNoticeId = Taro.getStorageSync('lastNoticeId')
-        if (notice.id > lastNoticeId) {
-          that.setState({
-            notification: {
-              id: notice.id,
-              content: notice.subject.title
-            }
-          })
-        }
-      }
-    })
+  componentWillUnmount() {
+    this.detail.dispose()
   }
+
+  componentDidShow() {
+    if (this.detail) this.detail.show()
+  }
+
+  config = { navigationBarTitleText: '', enablePullDownRefresh: true }
 
   onPullDownRefresh() {
-    this.setState({ readmeUrl: null })
-    this.getRepo()
+    this.detail.refresh()
   }
 
-  componentWillUnmount() { }
-
-  componentDidShow() { }
-
-  componentDidHide() { }
-
-  onPageScroll(e) {
-    let title = ''
-    const { repo } = this.state
-    if (!repo) {
-      return
-    }
-    if (e.scrollTop > 0) {
-      title = repo.name
-    }
-    Taro.setNavigationBarTitle({
-      title: title
-    })
+  retry() {
+    if (!this.state.error) return
+    if (this.state.pick) this.detail.refresh(this.state.pick)
+    else this.detail.refresh()
   }
 
-  onShareAppMessage(obj) {
-    const { repo, url } = this.state
-    if (!repo) {
-      return {
-        title: 'GitHub 最新最热开源项目',
-        path: 'pages/top/top'
-      }
-    }
-    let path = '/pages/repo/repo?url=' + encodeURI(url) + '&share=true'
-    return {
-      title: `「${repo.name}」★${repo.star} - GitHub 最新最热开源项目`,
-      path: path
-    }
+  copyLink() {
+    const { pick, repo } = this.state
+    if (pick && !repo) copyRepoLink(pick.full_name)
   }
 
-  getRepo() {
-    let params = {
-      page: 1,
-      labels: 'Top',
-      state: 'open',
-      per_page: 1
-    }
-
-    api.get('https://api.github.com/repos/renyuzhuo/GitHub-Top/issues', params)
-      .then(json => {
-        if (json.statusCode !== HTTP_STATUS.SUCCESS || !Array.isArray(json.data) || !json.data.length) {
-          throw new Error('Missing Top issue')
-        }
-        const repo = JSON.parse(json.data[0].body)
-        if (!repo || !/^https:\/\/api\.github\.com\/repos\/[\w.-]+\/[\w.-]+\/?$/i.test(repo.url)) {
-          throw new Error('Invalid Top repository')
-        }
-        const isShowIssues = repo.isShowIssues !== false
-        Taro.setStorage({ key: 'isShowIssues', data: isShowIssues })
-        return api.get(repo.url).then((res) => {
-          if (res.statusCode === HTTP_STATUS.SUCCESS) {
-            const branch = res.data.default_branch || 'HEAD'
-            let project = res.data
-            this.setState({
-              url: repo.url,
-              isShowIssues,
-              repo: {
-                name: project.name,
-                full_name: project.full_name,
-                description: project.description,
-                url: project.url,
-                homepage: project.homepage,
-                star: project.stargazers_count,
-                watchers_count: project.watchers_count,
-                forks: project.forks_count,
-                license: project.license,
-                watch: project.subscribers_count,
-                issues: project.open_issues_count,
-                owner: {
-                  login: project.owner.login,
-                  type: project.owner.type
-                }
-              },
-              readmeUrl: '/repos/' + project.full_name + '/readme',
-              baseUrl: 'https://raw.githubusercontent.com/' + project.full_name + '/' + branch + '/'
-            }, () => {
-              this.checkStarring()
-            })
-          } else {
-            Taro.showToast({
-              icon: 'none',
-              title: res.data.message
-            })
-          }
-        })
-      })
-      .catch(() => {
-        Taro.showToast({ icon: 'none', title: '项目加载失败，请下拉重试' })
-      })
-      .then(() => {
-        Taro.stopPullDownRefresh()
-        Taro.hideLoading()
-      })
+  onPageScroll(event) {
+    if (this.detail) this.detail.scroll(event.scrollTop)
   }
 
-  checkStarring() {
-    if (hasLogin()) {
-      const { repo } = this.state
-      if (!repo) {
-        return
-      }
-      let that = this
-      let url = '/user/starred/' + repo.full_name
-      api.get(url).then((res) => {
-        that.setState({
-          hasStar: res.statusCode === 204
-        })
-      })
-    }
-  }
-
-  checkWatching() {
-    if (hasLogin()) {
-      const { repo } = this.state
-      if (!repo) {
-        return
-      }
-      let that = this
-      let url = '/repos/' + repo.full_name + '/subscription'
-      api.get(url).then((res) => {
-        that.setState({
-          hasWatching: res.statusCode === 200
-        })
-      })
-    }
-  }
-
-  handleStar() {
-    Taro.showLoading({ title: GLOBAL_CONFIG.LOADING_TEXT })
-    const { hasStar, repo } = this.state
-    if (!repo) {
-      return
-    }
-    let url = '/user/starred/' + repo.full_name
-    let that = this
-    if (hasStar) {
-      api.delete(url).then((res) => {
-        if (res.statusCode === 204) {
-          that.getRepo()
-        } else {
-          Taro.showToast({
-            title: res.data.message,
-            icon: 'none'
-          })
-        }
-      })
-    } else {
-      api.put(url).then((res) => {
-        if (res.statusCode === 204) {
-          that.getRepo()
-        } else {
-          Taro.showToast({
-            title: res.data.message,
-            icon: 'none'
-          })
-        }
-      })
-    }
-  }
-
-  handleFork() {
-    Taro.showLoading({ title: GLOBAL_CONFIG.LOADING_TEXT })
-    const { repo } = this.state
-    if (!repo) {
-      return
-    }
-    let url = '/repos/' + repo.full_name + '/forks'
-    api.post(url).then((res) => {
-      Taro.hideLoading()
-      if (res.statusCode === HTTP_STATUS.ACCEPTED) {
-        Taro.showToast({
-          title: 'Success',
-          icon: 'success'
-        })
-      } else {
-        Taro.showToast({
-          title: res.data.message,
-          icon: 'none'
-        })
-      }
-    })
-  }
-
-  handleNavigate(type) {
-    const { repo } = this.state
-    if (!repo) {
-      return
-    }
-    switch (type) {
-      case NAVIGATE_TYPE.USER: {
-        if (repo.owner.type === 'User') {
-          Taro.navigateTo({
-            url: '/pages/account/developerInfo?username=' + repo.owner.login
-          })
-        } else if (repo.owner.type === 'Organization') {
-          Taro.navigateTo({
-            url: '/pages/account/organitionInfo?username=' + repo.owner.login
-          })
-        }
-      }
-        break
-      case NAVIGATE_TYPE.REPO_CONTENT_LIST: {
-        Taro.navigateTo({
-          url: '/pages/code/folder?repo=' + repo.full_name
-        })
-      }
-        break
-      case NAVIGATE_TYPE.ISSUES: {
-        let url = '/pages/issue/issues?url=/repos/' + repo.full_name + '/issues&repo=' + repo.full_name
-        Taro.navigateTo({
-          url: url
-        })
-      }
-        break
-      case NAVIGATE_TYPE.REPO_CONTRIBUTORS_LIST: {
-        let url = '/pages/repo/contributors?url=/repos/' + repo.full_name + '/contributors'
-        Taro.navigateTo({
-          url: url
-        })
-      }
-        break
-      case NAVIGATE_TYPE.REPO_EVENTS_LIST: {
-        let url = '/pages/repo/repoEvents?url=/repos/' + repo.full_name + '/events'
-        Taro.navigateTo({
-          url: url
-        })
-      }
-        break
-      default: {
-      }
-    }
-  }
-
-  onClickedHome() {
-    Taro.reLaunch({
-      url: '/pages/top/top'
-    })
-  }
-
-  onClickedActionButton(index) {
-    const { repo } = this.state
-    if (!repo) {
-      return
-    }
-    if (index === 1) {
-      this.loadWXACode()
-    } else if (index === 2) {
-      const url = `https://github.com/${repo.full_name}`
-      Taro.setClipboardData({
-        data: url
-      })
-    }
-  }
-
-  loadWXACode() {
-    const { repo, url } = this.state
-    const path = '/pages/repo/repo?url=' + encodeURI(url) + '&share=true'
-    let that = this
-    Taro.showLoading({ title: GLOBAL_CONFIG.LOADING_TEXT })
-    that.generatePoster('../../assets/images/code.png')
-  }
-
-  generatePoster(imgUrl) {
-    const { repo } = this.state
-    let goodsWords = [
-      'Stay hungry. Stay foolish.',
-      'Talk is cheap. Show me the code.',
-      '生活除了工作，还有诗和远方',
-      '愿你出走半生，归来仍是少年',
-      'E=mc²'
-    ]
-    const data = {
-      background: '#f7f7f7',
-      width: '750rpx',
-      height: '1100rpx',
-      borderRadius: '0rpx',
-      views: [
-        {
-          type: 'rect',
-          css: {
-            left: '50rpx',
-            width: '650rpx',
-            top: '50rpx',
-            color: '#ffffff',
-            height: '900rpx',
-            borderRadius: '20rpx',
-            shadow: '10rpx 10rpx 5rpx #888888',
-          }
-        },
-        {
-          type: 'rect',
-          css: {
-            left: '50rpx',
-            width: '650rpx',
-            height: '640rpx',
-            top: '50rpx',
-            color: '#ef5350',
-            borderRadius: '20rpx',
-          }
-        },
-        {
-          type: 'rect',
-          css: {
-            left: '50rpx',
-            width: '650rpx',
-            height: '50rpx',
-            top: '640rpx',
-            color: '#ef5350',
-          }
-        },
-        {
-          type: 'text',
-          text: `「${repo.name}」`,
-          css: {
-            top: '80rpx',
-            left: '375rpx',
-            align: 'center',
-            fontSize: '38rpx',
-            color: '#ffffff',
-            width: '550rpx',
-            maxLines: '1',
-          }
-        },
-        {
-          type: 'text',
-          text: `Stars：★${repo.star}  ${repo.star > 99 ? '🔥' : ''}`,
-          css: {
-            top: '150rpx',
-            left: '80rpx',
-            width: '550rpx',
-            maxLines: '1',
-            fontSize: '28rpx',
-            color: '#ffffff'
-          }
-        },
-        {
-          type: 'text',
-          text: `作者：${repo.owner.login}`,
-          css: {
-            top: '250rpx',
-            left: '80rpx',
-            width: '550rpx',
-            maxLines: '1',
-            fontSize: '28rpx',
-            color: '#ffffff'
-          }
-        },
-        {
-          type: 'text',
-          text: `GitHub：https://github.com/${repo.full_name}`,
-          css: {
-            top: '350rpx',
-            left: '80rpx',
-            width: '550rpx',
-            fontSize: '28rpx',
-            color: '#ffffff',
-            lineHeight: '36rpx',
-            maxLines: '2',
-          }
-        },
-        {
-          type: 'text',
-          text: `项目描述：${repo.description || '暂无描述'}`,
-          css: {
-            top: '450rpx',
-            left: '80rpx',
-            width: '550rpx',
-            fontSize: '28rpx',
-            maxLines: '4',
-            color: '#ffffff',
-            lineHeight: '36rpx'
-          }
-        },
-        {
-          type: 'image',
-          url: `${imgUrl}`,
-          css: {
-            bottom: '180rpx',
-            left: '120rpx',
-            width: '200rpx',
-            height: '200rpx',
-          },
-        },
-        {
-          type: 'text',
-          text: '长按识别，查看项目详情',
-          css: {
-            bottom: '290rpx',
-            left: '350rpx',
-            fontSize: '28rpx',
-            color: '#666666'
-          }
-        },
-        {
-          type: 'text',
-          text: '分享自「GitHub Top」',
-          css: {
-            bottom: '230rpx',
-            left: '350rpx',
-            fontSize: '28rpx',
-            color: '#666666',
-          }
-        },
-        {
-          type: 'text',
-          text: goodsWords[Math.floor((Math.random() * 5))],
-          css: {
-            bottom: '60rpx',
-            left: '375rpx',
-            align: 'center',
-            fontSize: '28rpx',
-            color: '#666666',
-          }
-        }
-      ],
-    }
-    this.setState({
-      posterData: data
-    })
-  }
-
-  onPainterFinished() {
-    this.setState({
-      posterData: null
-    })
-  }
-
-  loadError(event) {
-  }
-
-  onClickHomepage() {
-    const { repo } = this.state
-    let that = this
-    if (!repo) {
-      return
-    }
-    Taro.setClipboardData({
-      data: that.state.repo.homepage
-    })
-  }
-
-  onCloseNotification() {
-    const { notification } = this.state
-    Taro.setStorageSync('lastNoticeId', notification.id)
-    this.setState({
-      notification: null
-    })
+  onShareAppMessage() {
+    return this.detail.share()
   }
 
   render() {
-    const { repo, hasStar, isShare, readmeUrl, baseUrl, isShowIssues, posterData, notification } = this.state
+    const { repo, pick, refreshKey, error, errorCode, readmeUrl, baseUrl, revision } = this.state
+    const message = loadMessage(pick, error, errorCode)
     return (
       <ThemePage layout='content'>
-        <View className='repo_bg_view'>
-          {
-            notification &&
-            <View className='notification'>
-              <AtIcon className='notification-bell' value='bell' size='20px' />
-              <Text className='notification-text'>{notification.content.length > 21 ? notification.content.slice(0, 20) : notification.content}</Text>
-              <AtIcon className='notification-close' value='close-circle' size='20px' onClick={this.onCloseNotification.bind(this)} />
+        {!repo &&
+          <View className='top-preview'>
+            {pick &&
+              <View className='top-heading'>
+                <Text className='top-name'>{pick.full_name}</Text>
+                {pick.description && <Text className='top-description'>{pick.description}</Text>}
+              </View>}
+            {pick && <PickIntro pick={pick} shownDescription={pick.description} />}
+            <View className='repo-message'>
+              <Text>{message}</Text>
+              {pick &&
+                <Button className='top-action' onClick={this.copyLink}>
+                  <AtIcon prefixClass='ion' value='ios-link' size='18' />
+                  <Text>复制链接</Text>
+                </Button>}
+              {error &&
+                <Button className='top-action' onClick={this.retry}>
+                  {pick ? '重新加载仓库' : '重新获取推荐'}
+                </Button>}
             </View>
-          }
-          <Text className='repo_info_title'>{repo ? repo.name : '获取信息中...'}</Text>
-          {
-            repo && repo.fork &&
-            <View className='fork'>
-              <AtIcon prefixClass='ion' value='ios-git-network' size='15' color='#fff' />
-              <Navigator url={'/pages/repo/repo?url=' + encodeURI(repo.parent.url)}>
-                <Text className='fork_title'>
-                  {repo.parent.full_name}
-                </Text>
-              </Navigator>
-            </View>
-          }
-          <Text className='repo_info_desc'>{repo.description || '下拉刷新'}</Text>
-        </View>
-        <View className='repo_number_view'>
-          <View className='repo_number_item_view'>
-            <View className='repo_number_item'>
-              <AtIcon prefixClass='ion' value='ios-eye' size='25' color='var(--text)' />
-              <Text className='repo_number_title'>{repo ? repo.watch : 0}</Text>
-            </View>
-            <View className='repo_number_item' onClick={this.handleStar.bind(this)}>
-              <AtIcon prefixClass='ion'
-                value={hasStar ? 'ios-star' : 'ios-star-outline'}
-                size='25'
-                color='var(--text)'
-              />
-              <Text className='repo_number_title'>{repo ? repo.star : 0}</Text>
-            </View>
-            <View className='repo_number_item' onClick={this.handleFork.bind(this)}>
-              <AtIcon prefixClass='ion' value='ios-git-network' size='25' color='var(--text)' />
-              <Text className='repo_number_title'>{repo ? repo.forks : 0}</Text>
-            </View>
-          </View>
-          <View className='share_item_view'>
-            <View className='repo_share_item'>
-              <Button className='action_button'
-                openType='share'
-                onClick={this.onClickedActionButton.bind(this, 0)}>
-                <AtIcon prefixClass='ion' value='ios-share-alt' size='25' color='var(--text)' />
-                <Text className='action_button_title'>Share</Text>
-              </Button>
-            </View>
-            <View className='repo_share_item'>
-              <Button className='action_button'
-                onClick={this.onClickedActionButton.bind(this, 1)}>
-                <AtIcon prefixClass='ion' value='md-images' size='22' color='var(--text)' />
-                <Text className='action_button_title'>Save</Text>
-              </Button>
-            </View>
-            <View className='repo_share_item'>
-              <Button className='action_button'
-                onClick={this.onClickedActionButton.bind(this, 2)}>
-                <AtIcon prefixClass='ion' value='ios-link' size='23' color='var(--text)' />
-                <Text className='action_button_title'>Copy</Text>
-              </Button>
-            </View>
-          </View>
-        </View>
-        <View className='repo_info_list_view'>
-          <View className='repo_info_list' onClick={this.handleNavigate.bind(this, NAVIGATE_TYPE.USER)}>
-            <View className='list_title'>Author</View>
-            <View className='list_content'>
-              <Text className='list_content_title'>{repo.owner.login}</Text>
-              <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='var(--muted)' />
-            </View>
-          </View>
-          <View className='repo_info_list' onClick={this.handleNavigate.bind(this, NAVIGATE_TYPE.REPO_CONTENT_LIST)}>
-            <View className='list_title'>Code</View>
-            <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='var(--muted)' />
-          </View>
-          {
-            repo && repo.homepage &&
-            <View className='repo_info_list'>
-              <View className='list_title'>Homepage</View>
-              <View className='list_content'>
-                <Text className='list_content_title' onClick={this.onClickHomepage.bind(this)} >{repo.homepage.length > 25 ? repo.homepage.slice(0, 20) + '...' : repo.homepage}</Text>
-              </View>
-            </View>
-          }
-          <View className='repo_info_list'>
-            <View className='list_title'>License</View>
-            <View className='list_content'>
-              <Text className='list_content_title'>{repo.license.spdx_id || '--'}</Text>
-            </View>
-          </View>
-        </View>
-        <View className='repo_info_list_view'>
-          {
-            isShowIssues &&
-            <View className='repo_info_list' onClick={this.handleNavigate.bind(this, NAVIGATE_TYPE.ISSUES)}>
-            <View className='list_title'>Issues</View>
-            <View className='list_content'>
-              {
-                repo.issues > 0 &&
-                <View className='tag'>{repo.issues}</View>
-              }
-              <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='var(--muted)' />
-            </View>
-          </View>
-          }
-          <View className='repo_info_list' onClick={this.handleNavigate.bind(this, NAVIGATE_TYPE.REPO_EVENTS_LIST)}>
-            <View className='list_title'>Events</View>
-            <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='var(--muted)' />
-          </View>
-          <View className='repo_info_list' onClick={this.handleNavigate.bind(this, NAVIGATE_TYPE.REPO_CONTRIBUTORS_LIST)}>
-            <View className='list_title'>Contributors</View>
-            <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='var(--muted)' />
-          </View>
-        </View>
-        {
-          readmeUrl &&
+          </View>}
+        {repo && <RepoDetail repo={repo} pick={pick} from='top' refreshKey={refreshKey} />}
+        {readmeUrl &&
           <View id='readme' className='markdown'>
             <Text className='md_title'>项目简介</Text>
-            <View className='repo_md'>
-              <Readme url={readmeUrl} base={baseUrl} />
-            </View>
-          </View>
-        }
-        {
-          isShare &&
-          <View className='home_view' onClick={this.onClickedHome.bind(this)}>
-            <AtIcon prefixClass='ion'
-              value='ios-home'
-              size='30'
-              color='#fff' />
-          </View>
-        }
-        {
-          posterData && <Painter style='position:fixed;top:-9999rpx' data={posterData} save onPainterFinished={this.onPainterFinished.bind(this)} />
-        }
+            <Readme url={readmeUrl} base={baseUrl} revision={revision} />
+          </View>}
         <official-account></official-account>
       </ThemePage>
     )
   }
 }
-
-export default Repo
