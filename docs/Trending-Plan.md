@@ -64,14 +64,14 @@
 
 [工作流](../.github/workflows/update-trending.yml)调用[采集脚本](../scripts/update_trending.py)，采集脚本与小程序的 Taro 构建分离。
 
-1. **触发**。UTC cron 为 `17 */2 * * *`，每天 12 次，按北京时间在 00:17、02:17 至 22:17 计划执行。另设 `workflow_dispatch` 支持预览、初始化和手动更新。预览默认不写入。并发组固定，同一时间只允许一次发布。
+1. **定时检查**。每小时第 06、21、36、51 分钟各计划检查一次。按北京时间 00:00、02:00 至 22:00 划分两小时时段，每段有 8 次机会。`scheduled` 按实际执行时间检查 Issue 的 `fetched_at`，本时段已更新就跳过采集和写入。失败或漏跑时由后续检查重试；跨时段只更新当前榜，不补写历史。所有入口共用同一个并发组。
 2. **采集**。只读取公开 Trending 页面，解析仓库卡片并沿用原顺序。以超时和有限重试处理临时故障，遇到限流按响应要求等待。页面结构可能变化，保留离线样例做解析回归。
 3. **校验**。完整采集后再发布。空榜、缺少关键节点、非法仓库名、重复导致排名异常或正文超出预设大小时不写入。初期将有效项目少于 5 条或较上次骤减超过一半视为异常，人工复核后再调整。可选字段允许为空。
-4. **初始化**。工作流文件推入 `develop` 会自动执行 `initialize`。仅在标签和目标 Issue 无冲突时创建，重复初始化会更新原 Issue。也可在 Actions 手动触发。初始化成功后可将编号填入仓库变量 `TRENDING_ISSUE_NUMBER`，不需要修改小程序。定时任务只更新已有 Issue，不会重建已关闭、丢失或身份异常的 Issue。
+4. **手动操作**。`workflow_dispatch` 默认 `preview`，只读不写。补跑选 `scheduled`，沿用定时检查的去重规则；`update` 强制刷新已有 Issue。推送工作流、采集脚本或对应 Python 测试到 `develop` 也执行 `update`。仅首次部署且不存在目标 Issue 时手动选择 `initialize`，成功后可用仓库变量 `TRENDING_ISSUE_NUMBER` 固定编号。
 5. **发布**。使用仓库内置 `GITHUB_TOKEN`，只申请 `contents: read` 和 `issues: write`。采集公开页面不携带该凭证。仅可信默认分支可写。写入前检查目标 Issue 和采集时间，防止旧任务覆盖新数据。一次更新完整正文，再读回核对。内容相同时也更新成功时间，避免误报过期。
 6. **恢复**。发布前保存上一版有效正文到工作流产物。采集、解析失败时保留原榜，任务摘要写明失败阶段、有效条数和 Issue 编号。写入结果不确定时先读回核对。若确认发布了错误内容，暂停定时任务，恢复上一版正文及其原始时间，修复后手动预览并补跑。
 
-定时工作流需要合入默认分支，当前仓库显示为 `develop`。GitHub 调度可能延迟或跳过，公开仓库长期无活动时还可能停用定时任务。上线后检查首次连续两轮自动运行，后续定期抽查榜单时间和 Actions 状态。不要依靠小程序访问来触发更新。
+定时工作流需要合入默认分支 `develop`。GitHub 调度可能延迟或跳过，多个检查时间不能保证准点触发。公开仓库连续 60 天无活动时，定时工作流会自动停用。排查时先看 [schedule 运行记录](https://github.com/renyuzhuo/GitHub-Top/actions/workflows/update-trending.yml?query=event%3Aschedule)，运行标题中的 cron 表示计划时间。无记录时检查工作流是否启用及默认分支；有记录时看摘要，`Skipped` 表示本时段已更新，`Verified` 表示已写入并读回确认。`push` 和 `workflow_dispatch` 成功不代表定时触发正常。
 
 ## 5. 小程序改动清单
 
@@ -91,8 +91,8 @@
 bash scripts/deploy_trending.sh
 ```
 
-1. 打开 [Actions 运行记录](https://github.com/renyuzhuo/GitHub-Top/actions/workflows/update-trending.yml)，确认任务摘要中的前五名与采集时的日榜一致，并记录自动创建的 Issue 编号。若首次网络异常，手动选择 `initialize` 补跑。
-2. 选择 `update` 再跑一次，确认只更新同一条 Issue，Top 与 Hot 未变化。若需检查页面解析，选择只读模式 `preview`。执行被拒绝时检查仓库是否启用 Actions、Issues 及工作流写入 Issues 的权限。
+1. 打开 [Actions 运行记录](https://github.com/renyuzhuo/GitHub-Top/actions/workflows/update-trending.yml)，核对目标 Issue 编号和最近一次成功采集时间。若尚未初始化，按上面的首次部署说明操作。执行被拒绝时检查仓库是否启用 Actions、Issues 及工作流写入 Issues 的权限。
+2. 写入测试只用本地模拟数据。线上可用 `preview` 只读检查采集结果，观察连续两个时段的 `schedule` 记录和同一条 Issue 的 `fetched_at`，确认定时更新与时段内去重。
 3. 确认 Issue 可被公开读取后再发布小程序。首次打开若没有有效 Issue 和缓存，将显示重试入口。体验版验证普通启动默认选中 Trending、详情返回、触底分页、断网重试和旧分享链接。回归 Top 推荐、History 搜索及分页、Me 登录态。检查连续两轮定时任务。
 4. 如需回退，先停用该工作流，从最后一次有效产物恢复 Issue 正文。客户端可将 Top 恢复为默认页并移除 Trending 入口。
 

@@ -1,18 +1,21 @@
 name: Update GitHub Trending
-run-name: Trending · ${{ github.event_name }} · ${{ inputs.mode || 'update' }}
+run-name: Trending · ${{ github.event_name }} · ${{ github.event.schedule || inputs.mode || 'update' }}
 
 on:
   schedule:
-    # Check hourly. The second check recovers a missed or failed two-hour slot.
+    # Each check uses the actual start time. Only the first success per two-hour window publishes.
+    - cron: '6 * * * *'
     - cron: '21 * * * *'
+    - cron: '36 * * * *'
+    - cron: '51 * * * *'
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Preview without writing, initialize once, or refresh the existing Issue'
+        description: 'Preview, check the current window (scheduled), initialize, or force an update'
         type: choice
         required: true
         default: preview
-        options: [preview, initialize, update]
+        options: [preview, scheduled, initialize, update]
   push:
     branches: [develop]
     paths:
