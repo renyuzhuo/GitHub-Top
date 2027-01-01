@@ -1,7 +1,7 @@
 import Taro, { Component } from '@tarojs/taro'
 import PropTypes from 'prop-types';
 import { View } from '@tarojs/components'
-import { AtAvatar } from 'taro-ui'
+import { AtAvatar, AtIcon } from 'taro-ui'
 
 
 import './followItem.less'
@@ -21,7 +21,11 @@ export default class FollowItem extends Component {
     return (
       <View className='content'>
         <AtAvatar circle image={item.avatar_url} />
-        <View className='user_name'>{item.login}</View>
+        <View className='user_name'>
+          {item.login}
+          {item.contributions > 0 && <View className='contributions'>{item.contributions} 次贡献</View>}
+        </View>
+        <AtIcon prefixClass='ion' value='ios-arrow-forward' size='16' color='var(--muted)' />
       </View>
     )
   }

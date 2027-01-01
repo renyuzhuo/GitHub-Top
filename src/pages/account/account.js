@@ -1,3 +1,4 @@
+/* global wx */
 import Taro, { Component } from '@tarojs/taro'
 import { View, Image, Text, Switch } from '@tarojs/components'
 import { connect } from '@tarojs/redux'
@@ -13,10 +14,23 @@ import LocalLibrary from '../../components/account/localLibrary'
 import { getTheme, setTheme, THEME_CHANGE } from '../../service/theme'
 
 import { request, requestError } from '../../service/api'
-import { applyNotificationDot } from '../../service/notifications'
 import { checkStar, setStar } from '../../service/repository'
 import { errorMessage, requireLogin } from '../../utils/feedback'
 import './account.less'
+
+// Align the title with WeChat's menu capsule, including devices with a notch.
+function headerMetrics() {
+  const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()
+  const statusHeight = info.statusBarHeight || 0
+  const menu = wx.getMenuButtonBoundingClientRect && wx.getMenuButtonBoundingClientRect()
+  const titleHeight = menu && menu.height > 0 && menu.top >= statusHeight
+    ? menu.height + 2 * (menu.top - statusHeight)
+    : 44
+  return {
+    titleStyle: 'padding-top:' + statusHeight + 'px;line-height:' + titleHeight + 'px',
+    spacerStyle: 'height:' + (statusHeight + titleHeight) + 'px'
+  }
+}
 
 class Index extends Component {
 
@@ -24,6 +38,7 @@ class Index extends Component {
     super(props)
     this.state = {
       ...getTheme(),
+      ...headerMetrics(),
       isLogin: false,
       loadingAccount: false,
       libraryKey: 0,
@@ -40,6 +55,10 @@ class Index extends Component {
     Taro.eventCenter.off(THEME_CHANGE, this.updateTheme, this)
   }
 
+  onResize() {
+    this.setState(headerMetrics())
+  }
+
   updateTheme(theme) {
     this.setState(theme)
   }
@@ -53,12 +72,12 @@ class Index extends Component {
   }
 
   config = {
-    navigationBarTitleText: '',
+    navigationBarTitleText: 'Me',
+    navigationStyle: 'custom',
     enablePullDownRefresh: true
   }
 
   componentDidShow() {
-    applyNotificationDot()
     const isLogin = hasLogin()
     this.setState({ isLogin, libraryKey: this.state.libraryKey + 1 })
     if (isLogin && this.props.userInfo) this.checkStarring()
@@ -197,6 +216,7 @@ class Index extends Component {
 
   render() {
     const { isLogin, loadingAccount, hasStar, nightMode, followWechat, libraryKey } = this.state
+    const { titleStyle, spacerStyle } = this.state
     const { userInfo } = this.props
     const accountAction = loadingAccount ? '账号加载中' : '重新加载账号'
 
@@ -207,6 +227,8 @@ class Index extends Component {
 
     return (
       <ThemePage>
+        <View className='me-title' style={titleStyle}>Me</View>
+        <View style={spacerStyle} />
         {
           isLogin && userInfo ? (
             <View className='content'>

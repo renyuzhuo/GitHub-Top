@@ -4,6 +4,8 @@ import { Provider } from '@tarojs/redux'
 import Index from './pages/trending/trending'
 
 import configStore from './store'
+import { initTabs } from './service/tabs'
+import { refreshTabConfig } from './service/tabConfig'
 import { initTheme } from './service/theme'
 import { initNotifications, refreshNotificationDot } from './service/notifications'
 
@@ -16,10 +18,12 @@ class App extends Component {
 
   componentDidMount() {
     initTheme()
-    initNotifications(this.config.tabBar.list)
+    initTabs(this.config.tabBar.list)
+    initNotifications()
   }
 
   componentDidShow() {
+    refreshTabConfig()
     refreshNotificationDot()
   }
 
@@ -70,6 +74,7 @@ class App extends Component {
       navigationBarTextStyle: 'white'
     },
     tabBar: {
+      custom: true,
       list: [
         {
           pagePath: 'pages/trending/trending',
@@ -82,6 +87,12 @@ class App extends Component {
           text: 'Top',
           iconPath: './assets/images/tab_trend.png',
           selectedIconPath: './assets/images/tab_trend_s.png'
+        },
+        {
+          pagePath: 'pages/hot/hot',
+          text: 'Hot',
+          iconPath: './assets/images/tab_hot.png',
+          selectedIconPath: './assets/images/tab_hot_s.png'
         },
         {
           pagePath: 'pages/history/history',

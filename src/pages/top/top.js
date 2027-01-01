@@ -1,5 +1,5 @@
 import Taro, { Component } from '@tarojs/taro'
-import { View, Text, Button } from '@tarojs/components'
+import { View, Navigator, Text, Button } from '@tarojs/components'
 import { AtIcon } from 'taro-ui'
 import ThemePage from '../../components/common/themePage'
 import PickIntro from '../../components/repo/pickIntro'
@@ -43,7 +43,7 @@ export default class Top extends Component {
     if (this.detail) this.detail.show()
   }
 
-  config = { navigationBarTitleText: '', enablePullDownRefresh: true }
+  config = { navigationBarTitleText: 'Top', enablePullDownRefresh: true }
 
   onPullDownRefresh() {
     this.detail.refresh()
@@ -60,16 +60,12 @@ export default class Top extends Component {
     if (pick && !repo) copyRepoLink(pick.full_name)
   }
 
-  onPageScroll(event) {
-    if (this.detail) this.detail.scroll(event.scrollTop)
-  }
-
   onShareAppMessage() {
     return this.detail.share()
   }
 
   render() {
-    const { repo, pick, refreshKey, error, errorCode, readmeUrl, baseUrl, revision } = this.state
+    const { repo, pick, refreshKey, error, errorCode, readmeUrl, readmePath, baseUrl, revision } = this.state
     const message = loadMessage(pick, error, errorCode)
     return (
       <ThemePage layout='content'>
@@ -97,7 +93,10 @@ export default class Top extends Component {
         {repo && <RepoDetail repo={repo} pick={pick} from='top' refreshKey={refreshKey} />}
         {readmeUrl &&
           <View id='readme' className='markdown'>
-            <Text className='md_title'>项目简介</Text>
+            <Navigator className='md_title' url={readmePath} hoverClass='md_pressed'>
+              <Text>README</Text>
+              <Text className='md_open'>整页阅读 ›</Text>
+            </Navigator>
             <Readme url={readmeUrl} base={baseUrl} revision={revision} />
           </View>}
         <official-account></official-account>

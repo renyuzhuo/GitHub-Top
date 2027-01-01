@@ -108,7 +108,7 @@ export default class ActivityItem extends Component {
               </Text>
             </Navigator>
             <Navigator url='' hoverClass='none' >
-              <Text className='text'>{item.payload.action + ' a issue in'}</Text>
+              <Text className='text'>{item.payload.action + ' an issue in'}</Text>
             </Navigator>
             <Navigator url={'/pages/repo/repo?url=' + encodeURI(item.repo.url)} >
               <Text className='username'>
@@ -131,7 +131,7 @@ export default class ActivityItem extends Component {
               </Text>
             </Navigator>
             <Navigator url='' hoverClass='none' >
-              <Text className='text'>{item.payload.action + ' a issue comment in'}</Text>
+              <Text className='text'>{item.payload.action + ' an issue comment in'}</Text>
             </Navigator>
             <Navigator url={'/pages/repo/repo?url=' + encodeURI(item.repo.url)} >
               <Text className='username'>
@@ -154,7 +154,7 @@ export default class ActivityItem extends Component {
               </Text>
             </Navigator>
             <Navigator url='' hoverClass='none' >
-              <Text className='text'>starred following</Text>
+              <Text className='text'>started following</Text>
             </Navigator>
             <Navigator url={'/pages/account/developerInfo?username=' + item.payload.target.login} >
               <Text className='username'>
@@ -200,7 +200,7 @@ export default class ActivityItem extends Component {
               </Text>
             </Navigator>
             <Navigator url='' hoverClass='none' >
-              <Text className='text'>{item.payload.action + ' a PullRequest in'}</Text>
+              <Text className='text'>{item.payload.action + ' a pull request in'}</Text>
             </Navigator>
             <Navigator url={'/pages/repo/repo?url=' + encodeURI(item.repo.url)} >
               <Text className='username'>
@@ -223,7 +223,7 @@ export default class ActivityItem extends Component {
               </Text>
             </Navigator>
             <Navigator url='' hoverClass='none' >
-              <Text className='text'>{item.payload.action + ' a pullRequest comment in'}</Text>
+              <Text className='text'>{item.payload.action + ' a pull request comment in'}</Text>
             </Navigator>
             <Navigator url={'/pages/repo/repo?url=' + encodeURI(item.repo.url)} >
               <Text className='username'>
@@ -246,7 +246,7 @@ export default class ActivityItem extends Component {
               </Text>
             </Navigator>
             <Navigator url='' hoverClass='none' >
-              <Text className='text'>creates a commit comment in </Text>
+              <Text className='text'>created a commit comment in </Text>
             </Navigator>
             <Navigator url={'/pages/repo/repo?url=' + encodeURI(item.repo.url)} >
               <Text className='username'>
@@ -315,7 +315,7 @@ export default class ActivityItem extends Component {
               </Text>
             </Navigator>
             <Navigator url='' hoverClass='none' >
-              <Text className='text'>make</Text>
+              <Text className='text'>made</Text>
             </Navigator>
             <Navigator url={'/pages/repo/repo?url=' + encodeURI(item.repo.url)} >
               <Text className='username'>
@@ -329,6 +329,22 @@ export default class ActivityItem extends Component {
           <Text className='time'>
             {created_at}
           </Text>
+        </View>
+      )
+    } else {
+      activity = (
+        <View className='activity'>
+          <View className='activity_desc'>
+            <Navigator url={'/pages/account/developerInfo?username=' + item.actor.login}>
+              <Text className='username'>{item.actor.login}</Text>
+            </Navigator>
+            <Text className='text'>{item.type}</Text>
+            {item.repo &&
+              <Navigator url={'/pages/repo/repo?url=' + encodeURI(item.repo.url)}>
+                <Text className='username'>{item.repo.name}</Text>
+              </Navigator>}
+          </View>
+          <Text className='time'>{created_at}</Text>
         </View>
       )
     }

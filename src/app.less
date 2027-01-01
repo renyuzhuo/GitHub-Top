@@ -1,11 +1,13 @@
 page {
   --surface: #fff;
   --header: #ef5350;
-  --text: #333;
-  --muted: #7f7f7f;
-  --secondary: #666;
+  --text: #202935;
+  --divider: #e5e9ef;
+  --accent-soft: #fff0ef;
+  --muted: #687384;
+  --secondary: #475569;
   --accent: #ef5350;
-  --field: #f7f7f7;
+  --field: #f2f4f7;
   background-color: #f8f8f9;
 }
 
@@ -14,9 +16,21 @@ page {
   box-sizing: border-box;
   background-color: #f8f8f9;
 
+  // Keep the first card's top margin inside the themed background.
+  &::before {
+    display: table;
+    content: '';
+  }
+
   &.with-search {
     padding-bottom: 148px;
     padding-bottom: calc(148px + env(safe-area-inset-bottom));
+  }
+
+  &.with-search.with-tabs {
+    --search-bottom: 132px;
+    padding-bottom: 248px;
+    padding-bottom: calc(248px + env(safe-area-inset-bottom));
   }
 
   &.theme-dark {
@@ -87,7 +101,7 @@ page {
   justify-content: center;
   border-radius: 50%;
   background-color: #ef5350;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
+  box-shadow: 0 6px 18px rgba(30, 41, 59, .15);
   line-height: 1;
 }
 

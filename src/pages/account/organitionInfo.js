@@ -1,5 +1,5 @@
 import Taro, { Component } from '@tarojs/taro'
-import { Image, Text, View } from '@tarojs/components'
+import { Text, View } from '@tarojs/components'
 import { AtAvatar, AtIcon } from 'taro-ui'
 import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import ThemePage from '../../components/common/themePage'
@@ -110,19 +110,21 @@ class OrganitionInfo extends Component {
     const blog = (organitionInfo && organitionInfo.blog) || '--'
     if (!organitionInfo) return (
       <ThemePage layout='content'>
-        {error && <View onClick={this.onPullDownRefresh}>{error} · 点击重试</View>}
+        {error && <View className='profile_retry' onClick={this.onPullDownRefresh}>{error} · 点击重试</View>}
       </ThemePage>
     )
     return (
       <ThemePage layout='content'>
-        {error && <View onClick={this.onPullDownRefresh}>{error} · 点击重试</View>}
-        <Image className='account_bg' src={require('../../assets/images/account_bg.png')} />
+        {error && <View className='profile_retry' onClick={this.onPullDownRefresh}>{error} · 点击重试</View>}
         <View className='user_info'>
-          <AtAvatar className='avatar' circle image={organitionInfo && organitionInfo.avatar_url} />
-          <Text className='username'>
-            {organitionInfo.name || organitionInfo.login}
-          </Text>
-          <View className='login_name'>{organitionInfo.bio && <View className='bio'>{organitionInfo.bio}</View>}</View>
+          <View className='identity'>
+            <AtAvatar circle image={organitionInfo && organitionInfo.avatar_url} />
+            <View className='identity_text'>
+              <Text className='username'>{organitionInfo.name || organitionInfo.login}</Text>
+              <View className='login_name'>@{organitionInfo.login}</View>
+            </View>
+          </View>
+          {organitionInfo.bio && <View className='bio'>{organitionInfo.bio}</View>}
         </View>
         <View className='list_view'>
           <View className='list' onClick={this.handleNavigate.bind(this, NAVIGATE_TYPE.REPOS)}>
@@ -137,14 +139,13 @@ class OrganitionInfo extends Component {
           </View>
           <View className='list'>
             <View className='list_title'>Blog</View>
-            <View className='list_content' onClick={this.onClickBlog.bind(this)}>{blog.length > 25 ? blog.slice(0, 20) + '...' : blog}</View>
+            <View className='list_content' onClick={this.onClickBlog.bind(this)}>{blog}</View>
           </View>
           <View className='list'>
             <View className='list_title'>Location</View>
             <View className='list_content'>{organitionInfo.location || '--'}</View>
           </View>
         </View>
-        <View className='bottom_view' />
         {
           isShare &&
           <View className='home_view' onClick={this.onClickedHome.bind(this)}>

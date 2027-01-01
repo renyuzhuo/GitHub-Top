@@ -9,6 +9,16 @@ if (!fs.existsSync(naclPath) || fs.readFileSync(naclPath, 'utf8') !== nacl) {
   fs.writeFileSync(naclPath, nacl)
 }
 
+// 微信禁止模板递归。按 richNodes 的最大深度 9 展开，最后一层只可能是叶子。
+const template = fs.readFileSync(path.join(__dirname, 'linkedNodes.wxml'), 'utf8')
+const linkedNodes = Array.from({ length: 10 }, (_, depth) =>
+  template.replace('LEVEL', depth).replace(/NEXT/g, depth + 1)
+).join('')
+const linkedPath = path.join(__dirname, 'linkedNodes.generated.wxml')
+if (!fs.existsSync(linkedPath) || fs.readFileSync(linkedPath, 'utf8') !== linkedNodes) {
+  fs.writeFileSync(linkedPath, linkedNodes)
+}
+
 const config = {
   projectName: 'GitHub',
   date: '2019-1-9',
@@ -37,6 +47,7 @@ const config = {
   },
   copy: {
     patterns: [
+      { from: 'config/linkedNodes.generated.wxml', to: 'dist/components/repo/linkedNodes.wxml' },
       { from: 'src/theme.json', to: 'dist/theme.json' },
       { from: 'src/assets/images/code.png', to: 'dist/assets/images/code.png' }
     ],

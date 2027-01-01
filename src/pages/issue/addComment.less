@@ -1,32 +1,48 @@
-.content {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
+.issue_comment, .issue_title, .submit {
+  margin: 24px 24px 0;
+  border-radius: 20px;
+  font-size: 28px;
+  color: var(--text);
 }
 
-.issue_comment {
+.issue_comment, .issue_title {
+  overflow: hidden;
+  border: 1px solid var(--divider);
   background-color: var(--surface);
-  border-radius: 10px;
-  box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.05);
-  width: 710px;
-  margin-top: 20px;
+}
+
+.form_caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 24px 0;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.form_hint {
+  font-weight: 400;
+  font-size: 24px;
+  color: var(--muted);
 }
 
 .input_comment {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 20px 24px 24px;
+  border: 0;
+  color: var(--text);
   background-color: var(--surface);
-  width: 650px;
 }
 
 .submit {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 34px;
+  height: 90px;
   color: #fff;
-  width: 710px;
-  margin-top: 40px;
   background-color: #ef5350;
-  height: 88px;
-  border-radius: 10px;
+  font-size: 30px;
+  font-weight: 600;
+  &:active { opacity: .85; }
 }

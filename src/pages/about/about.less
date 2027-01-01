@@ -1,77 +1,63 @@
-.content {
-  --search-bottom: 120px;
+.brand {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-bottom: constant(safe-area-inset-bottom);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding: 72px 0 56px;
 }
 
 .logo {
-  width: 150px;
-  height: 150px;
-  margin-top: 100px;
-  border-radius: 75px;
+  width: 144px;
+  height: 144px;
+  border-radius: 50%;
+}
+
+.product {
+  margin-top: 24px;
+  color: var(--text);
+  font-size: 38px;
+  font-weight: 600;
 }
 
 .version {
-  margin-top: 30px;
-  text-align: center;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 26px;
+}
+
+.project {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 24px;
+  padding: 30px 28px;
   color: var(--text);
-  font-size: 32px;
+  background: var(--surface);
+  border: 1px solid var(--divider);
+  border-radius: 20px;
+  font-size: 28px;
 }
 
 .link {
-  text-align: center;
   color: var(--accent);
-  font-size: 32px;
-  margin-top: 180px;
 }
 
-.support_view {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-top: 100px;
-
-  .support_title {
-    margin-top: 30px;
-    margin-bottom: 10px;
-    text-align: center;
-    color: #ff4949;
-    font-size: 30px;
-  }
-
-  .support_image {
-    width: 400px;
-    height: 400px;
-  }
-}
-
-.logout {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin-top: 80px;
-  margin-bottom: 40px;
-  width: 250px;
-  height: 88px;
-  border-radius: 44px;
-  color: #ffffff;
-  font-size: 34px;
-  background-color: #ef5350;
+.contact, .logout {
+  margin: 24px 24px 0;
+  text-align: center;
+  font-size: 28px;
+  line-height: 88px;
+  border-radius: 16px;
 }
 
 .contact {
-  position: absolute; 
-  bottom: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  height: 88px;
-  color: #ffffff;
-  font-size: 34px;
-  border-radius: 0;
-  background-color: #ef5350;
+  width: auto;
+  background: #dc413f;
+  color: #fff;
+
+  &::after { border: 0; }
+}
+
+.logout {
+  margin-top: 12px;
+  color: var(--secondary);
 }

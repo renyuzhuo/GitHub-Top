@@ -1,45 +1,39 @@
-.content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
 .logo_bg {
-  width: 100%;
-  height: 330px;
-  background-color: var(--header);
   text-align: center;
+  padding: 44px 0 28px;
 
   .logo {
-    width: 180px;
-    height: 150px;
-    margin-top: 60px;
+    width: 148px;
+    height: 124px;
     filter: var(--logo-filter, none);
   }
 }
 
-.login_content {
-  width: 650px;
-  padding: 40px;
-  box-sizing: border-box;
-  border-radius: 24px;
-  box-shadow: 0 8px 36px rgba(0, 0, 0, 0.08);
-  background-color: var(--surface);
-  margin-top: -80px;
+.login_content, .info_view {
+  margin: 0 24px;
+  padding: 28px;
+  border-radius: 20px;
+  border: 1px solid var(--divider);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 28px;
 }
 
 .title {
-  color: var(--text);
-  font-size: 36px;
-  text-align: center;
+  font-size: 34px;
+  font-weight: 600;
+  word-break: break-all;
 }
 
 .token_input {
+  margin-top: 24px;
   height: 88px;
   padding: 0 24px;
-  font-size: 32px;
-  background: #f5f6f7;
-  border-radius: 12px;
+  font-size: 28px;
+  color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--divider);
+  border-radius: 14px;
 }
 
 .sync_row {
@@ -47,43 +41,59 @@
   justify-content: space-between;
   align-items: center;
   margin-top: 24px;
-  font-size: 28px;
-  color: var(--text);
 }
 
-.login_button,
-.wechat_button {
-  margin-top: 28px;
+.login_button, .wechat_button, .remove_button {
+  margin-top: 24px;
   width: 100%;
-  border-radius: 44px;
-  font-size: 32px;
+  border-radius: 16px;
+  font-size: 28px;
   line-height: 88px;
   color: #fff;
-  background-color: #ef5350;
+  background: #dc413f;
+
+  &::after { border: 0; }
+  &[disabled] {
+    color: var(--muted);
+    background: var(--field);
+  }
 }
 
 .wechat_button {
+  margin-top: 16px;
   color: #067845;
   background: #e7f8ed;
 }
 
-.info_view {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  margin: 40px 0;
-  width: 630px;
-  line-height: 1.6;
-  color: var(--secondary);
-  font-size: 28px;
+.theme-dark .wechat_button:not([disabled]) {
+  color: #69dda2;
+  background: #193b2e;
 }
 
-.error,
-.progress {
-  display: block;
+.info_view {
   margin-top: 24px;
-  color: #b42d2a;
-  font-size: 28px;
+  padding-bottom: 8px;
+  line-height: 1.6;
+  color: var(--secondary);
+  font-size: 26px;
+
+  text {
+    display: block;
+    margin-top: 12px;
+  }
+}
+
+.info_heading {
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.error, .progress {
+  display: block;
+  margin-top: 20px;
+  color: var(--accent);
+  font-size: 26px;
 }
 
 .progress {
@@ -92,26 +102,15 @@
 }
 
 .token_address {
-  color: #c13633;
+  padding: 20px 0 4px;
+  color: var(--accent);
 }
 
 .remove_button {
   color: var(--secondary);
-  font-size: 28px;
-  background-color: transparent;
-  margin-top: 16px;
-}
-
-.remove_button::after {
-  border: 0;
-}
-
-.theme-dark {
-  .token_input { background: var(--field); color: var(--text); }
-  .wechat_button { color: #69dda2; background: #193b2e; }
-  .error, .token_address { color: var(--accent); }
-  .login_button[disabled], .wechat_button[disabled], .remove_button[disabled] {
-    color: var(--muted);
-    background: var(--field);
-  }
+  font-size: 26px;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--divider);
 }

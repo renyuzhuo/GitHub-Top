@@ -3,7 +3,7 @@ import store from '../store'
 import { listPage } from './api'
 
 const CHECK_INTERVAL = 5 * 60 * 1000
-let meIndex = -1
+export const DOT_CHANGE = 'notification_dot_change'
 let account = null
 let nextCheck = 0
 let revision = 0
@@ -13,26 +13,20 @@ function currentAccount() {
   return (Taro.getStorageSync('Authorization') && Taro.getStorageSync('myId')) || null
 }
 
-export function initNotifications(tabs) {
-  meIndex = tabs.findIndex(tab => tab.pagePath === 'pages/account/account')
+export function initNotifications() {
   store.subscribe(() => {
     if (currentAccount() !== account) refreshNotificationDot()
   })
 }
 
-export async function applyNotificationDot() {
-  if (meIndex < 0) return
-  try {
-    if (dotVisible) await Taro.showTabBarRedDot({ index: meIndex })
-    else await Taro.hideTabBarRedDot({ index: meIndex })
-  } catch (error) {
-    // The tab bar may be unavailable until we return from login or the inbox.
-  }
+export function hasNotificationDot() {
+  return dotVisible
 }
 
 function setDot(visible) {
+  if (dotVisible === visible) return
   dotVisible = visible
-  return applyNotificationDot()
+  Taro.eventCenter.trigger(DOT_CHANGE)
 }
 
 function isNewNotice(item) {
@@ -53,7 +47,7 @@ export async function refreshNotificationDot() {
     nextCheck = 0
     if (dotVisible) setDot(false)
   }
-  if (!account || meIndex < 0 || Date.now() < nextCheck) return
+  if (!account || Date.now() < nextCheck) return
   const version = ++revision
   nextCheck = Date.now() + CHECK_INTERVAL
   try {

@@ -1,0 +1,73 @@
+.user_info, .info_view, .list_view, .profile_retry {
+  margin: 24px 24px 0;
+  padding: 28px;
+  background: var(--surface);
+  border: 1px solid var(--divider);
+  border-radius: 20px;
+  font-size: 28px;
+  color: var(--text);
+}
+
+.profile_retry {
+  text-align: center;
+  color: var(--accent);
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+}
+
+.identity_text {
+  margin-left: 24px;
+  flex: 1;
+  min-width: 0;
+  word-break: break-all;
+}
+
+.username {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.login_name {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 26px;
+}
+
+.bio {
+  margin-top: 24px;
+  color: var(--secondary);
+  word-break: break-word;
+  line-height: 1.55;
+}
+
+.list_view {
+  padding: 0 28px;
+}
+
+.list {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 96px;
+
+  & + .list {
+    border-top: 1px solid var(--divider);
+  }
+}
+
+.list_title {
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.list_content {
+  padding: 20px 0 20px 24px;
+  text-align: right;
+  color: var(--secondary);
+  min-width: 0;
+  word-break: break-all;
+}

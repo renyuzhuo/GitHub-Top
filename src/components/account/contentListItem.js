@@ -23,13 +23,13 @@ export default class ContentListItem extends Component {
           <AtIcon prefixClass='ion'
             value={item.type === 'dir' ? 'ios-folder' : 'ios-document'}
             size='20'
-            color='var(--muted)'
+            color={item.type === 'dir' ? 'var(--link, #3478c9)' : 'var(--muted)'}
           />
           <Text className='content_title'>{item.name}</Text>
         </View>
         {
           item.type === 'dir' &&
-          <AtIcon prefixClass='ion' value='ios-arrow-forward' size='20' color='var(--muted)' />
+          <AtIcon prefixClass='ion' value='ios-arrow-forward' size='16' color='var(--muted)' />
         }
       </View>
     )

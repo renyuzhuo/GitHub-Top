@@ -1,0 +1,26 @@
+<template name="linkedNodesLEVEL">
+  <block wx:for="{{nodes}}" wx:key="index">
+    <text wx:if="{{item.type === 'text'}}" user-select>{{item.text}}</text>
+    <text wx:elif="{{item.name === 'br'}}">{{'\n'}}</text>
+    <view wx:elif="{{item.name === 'img'}}" class="preview-image" data-src="{{item.attrs.src}}" data-href="{{imageHref}}" catchtap="openLink" catchlongpress="openLink">
+      <rich-text nodes="{{[item]}}" class="link-content" />
+    </view>
+    <view wx:elif="{{item.attrs.href && item.hasImage}}" class="markdown-link h2w__a" data-href="{{item.attrs.href}}" catchtap="openLink">
+      <template is="linkedNodesNEXT" data="{{nodes: item.children, imageHref: item.attrs.href}}" />
+    </view>
+    <text wx:elif="{{item.attrs.href && item.children.length === 1 && item.children[0].type === 'text'}}" class="markdown-link h2w__a" data-href="{{item.attrs.href}}" catchtap="openLink">{{item.children[0].text}}</text>
+    <view wx:elif="{{item.attrs.href}}" class="markdown-link" data-href="{{item.attrs.href}}" catchtap="openLink">
+      <rich-text nodes="{{item.children}}" class="link-content h2w__a" />
+    </view>
+    <view wx:elif="{{item.ordinal != null}}" class="ordered-row">
+      <text class="ordered-number">{{item.ordinal}}.</text>
+      <view class="ordered-body">
+        <template is="linkedNodesNEXT" data="{{nodes: item.children, imageHref: imageHref}}" />
+      </view>
+    </view>
+    <view wx:elif="{{item.linked}}" class="{{item.attrs.class}}">
+      <template is="linkedNodesNEXT" data="{{nodes: item.children, imageHref: imageHref}}" />
+    </view>
+    <rich-text wx:else nodes="{{[item]}}" preview class="fragment" />
+  </block>
+</template>

@@ -26,9 +26,9 @@ export default class Segment extends Component {
     const tabs = tabList.map((tab, index) => {
       return <View key={index} className='item'>
         <View className={current === index ? 'item-select' : 'item-unselect'}
-              onClick={this.props.onTabClick.bind(this, index)}>
+          onClick={this.props.onTabClick.bind(this, index)}
+        >
           <Text>{tab}</Text>
-          <View className={current === index ? 'item-underline-select' : 'item-underline-unselect'} />
         </View>
       </View>
     })

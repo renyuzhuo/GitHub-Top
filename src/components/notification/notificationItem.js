@@ -26,9 +26,11 @@ export default class ContentListItem extends Component {
     const { item } = this.props
     if (!item) return <View />
     return (
-      <View className='content' onClick={this.onClickItem.bind(this)}>
+      <View className='content' hoverClass='pressed' onClick={this.onClickItem.bind(this)}>
         <View className='repo_title_view'>
-          <View className='repo_title'>{item.repository.name}</View>
+          {item.unread !== false && <View className='unread-dot' />}
+          <View className='repo_title'>{item.repository.full_name || item.repository.name}</View>
+          {item.subject.type && <View className='notice-kind'>{item.subject.type === 'PullRequest' ? 'PR' : item.subject.type}</View>}
         </View>
         <View className='repo_desc'>{item.subject.title}</View>
       </View>

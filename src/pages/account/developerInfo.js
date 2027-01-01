@@ -1,5 +1,5 @@
 import Taro, { Component } from '@tarojs/taro'
-import {Image, Text, View, Button} from '@tarojs/components'
+import { Text, View, Button } from '@tarojs/components'
 import { AtAvatar, AtIcon } from 'taro-ui'
 import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import ThemePage from '../../components/common/themePage'
@@ -187,22 +187,23 @@ class DeveloperInfo extends Component {
     const blog = (developerInfo && developerInfo.blog) || '--'
     if (!developerInfo) return (
       <ThemePage layout='content'>
-        {error && <View onClick={this.onPullDownRefresh}>{error} · 点击重试</View>}
+        {error && <View className='profile_retry' onClick={this.onPullDownRefresh}>{error} · 点击重试</View>}
       </ThemePage>
     )
     return (
       <ThemePage layout='content'>
-        {error && <View onClick={this.onPullDownRefresh}>{error} · 点击重试</View>}
-        <Image className='account_bg' src={require('../../assets/images/account_bg.png')} />
+        {error && <View className='profile_retry' onClick={this.onPullDownRefresh}>{error} · 点击重试</View>}
         <View className='user_info'>
-          <AtAvatar className='avatar' circle image={developerInfo && developerInfo.avatar_url} />
-          <Text className='username'>
-            {developerInfo.name || developerInfo.login}
-          </Text>
-          <View className='login_name'>@{developerInfo.login}</View>
+          <View className='identity'>
+            <AtAvatar circle image={developerInfo && developerInfo.avatar_url} />
+            <View className='identity_text'>
+              <Text className='username'>{developerInfo.name || developerInfo.login}</Text>
+              <View className='login_name'>@{developerInfo.login}</View>
+            </View>
+          </View>
+          {developerInfo.bio && <View className='bio'>{developerInfo.bio}</View>}
         </View>
         <View className='info_view'>
-          {developerInfo.bio && <View className='bio'>{developerInfo.bio}</View>}
           <View className='item_view'>
             <View className='item' onClick={this.handleNavigate.bind(this, NAVIGATE_TYPE.REPOS)}>
               <View className='title'>{developerInfo.public_repos}</View>
@@ -222,11 +223,11 @@ class DeveloperInfo extends Component {
           <View className='button_view'>
             {
               developerInfo.type === 'User' && !isMe &&
-              <Button className='button' onClick={this.handleFollow.bind(this)}>
+              <Button className={isFollowed ? 'button secondary' : 'button'} onClick={this.handleFollow.bind(this)}>
                 {isFollowed ? 'Unfollow' : 'Follow'}
               </Button>
             }
-            <Button className='button' openType='share'>Share</Button>
+            <Button className='button secondary' openType='share'>Share</Button>
           </View>
         </View>
         <View className='list_view'>
@@ -246,7 +247,7 @@ class DeveloperInfo extends Component {
           </View>
           <View className='list'>
             <View className='list_title'>Blog</View>
-            <View className='list_content' onClick={this.onClickBlog.bind(this)}>{blog.length > 25 ? blog.slice(0, 20) + '...' : blog}</View>
+            <View className='list_content' onClick={this.onClickBlog.bind(this)}>{blog}</View>
           </View>
           <View className='list'>
             <View className='list_title'>Company</View>
@@ -257,7 +258,6 @@ class DeveloperInfo extends Component {
             <View className='list_content'>{developerInfo.location || '--'}</View>
           </View>
         </View>
-        <View className='bottom_view' />
         {
           isShare &&
           <View className='home_view' onClick={this.onClickedHome.bind(this)}>

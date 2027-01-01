@@ -1,8 +1,6 @@
 import Taro, { Component } from '@tarojs/taro'
-import PropTypes from 'prop-types';
-import { View } from '@tarojs/components'
-import { AtTag } from 'taro-ui'
-
+import PropTypes from 'prop-types'
+import { View, Text } from '@tarojs/components'
 
 import './issueLabels.less'
 
@@ -17,21 +15,18 @@ export default class IssueLabels extends Component {
 
   render() {
     const { items } = this.props
-    if (items.length === 0) return <View />
-    const customStyle = 'background-color: var(--surface); border-color: var(--divider, #f0f0f0); color: var(--muted);'
+    const labels = items.map(item => ({
+      name: item.name,
+      style: /^[0-9a-f]{6}$/i.test(item.color) ? 'background-color:#' + item.color : ''
+    }))
     return (
-      <View className='content'>
-        {
-          items.map((item, index) => {
-            return (
-              <View key={item.id} className='tag'>
-                <AtTag circle active type='primary' size='small' customStyle={customStyle} >
-                  {item.name}
-                </AtTag>
-              </View>
-            )
-          })
-        }
+      <View className='label_group'>
+        {labels.map(label => (
+          <View key={label.name} className='tag'>
+            <View className='tag_dot' style={label.style} />
+            <Text>{label.name}</Text>
+          </View>
+        ))}
       </View>
     )
   }

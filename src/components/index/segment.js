@@ -24,9 +24,7 @@ export default class Segment extends Component {
     const { current, onTabChange, tabList} = this.props
     return (
       <View className='content'>
-        <View className='action-view' />
         <Tab tabList={tabList} current={current} onTabClick={onTabChange.bind(this)} />
-        <View className='action-view' />
       </View>
     )
   }

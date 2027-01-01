@@ -27,13 +27,12 @@ export default class SearchBar extends Component {
           <AtIcon className='icon' value='search' size='18' color='var(--secondary)' />
           <Input className='search-bar'
             type='text'
-            placeholder='Search All GitHub'
+            placeholder='搜索 GitHub 仓库或用户'
             confirmType='search'
             focus={focused}
             onBlur={onBlur.bind(this)}
             onConfirm={onClickSearch.bind(this)}
           />
-          <View className='icon' />
         </View>
       </View>
     )

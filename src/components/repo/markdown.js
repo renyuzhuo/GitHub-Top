@@ -6,8 +6,20 @@ import { AtActivityIndicator } from 'taro-ui'
 import './markdown.less'
 
 import Towxml from '../towxml/main'
+import openMarkdownLink from '../../utils/markdownLink'
 
 const render = new Towxml()
+
+// Towxml exposes the tapped element through data-_el, including nested images.
+function prepareLinks(node, href) {
+  if (node.tag === 'navigator') {
+    node.tag = 'view'
+    href = node.attr && node.attr.href
+  }
+  if (href && node.node === 'element') node.linkHref = href
+  if (node.child) node.child.forEach(child => prepareLinks(child, href))
+  return node
+}
 
 export default class Markdown extends Component {
   static propTypes = {
@@ -37,11 +49,10 @@ export default class Markdown extends Component {
       Taro.getStorage({
         key: cacheKey,
         complete(res) {
-          console.log('markdown complete', res)
           if (res.data) {
             that.setState({
               fail: false,
-              data: res.data
+              data: prepareLinks(res.data)
             })
           } else {
             that.parseReadme()
@@ -54,18 +65,18 @@ export default class Markdown extends Component {
   }
 
   parseReadme() {
-    const { md, cache, cacheKey } = this.props
-    let that = this
-    that.setState({
-      data: render.toJson(md, 'markdown')
+    this.setState({
+      data: prepareLinks(render.toJson(this.props.md, 'markdown'))
     })
   }
 
   onTap(e) {
-    if (e.currentTarget.dataset._el.tag === 'image') {
-      Taro.previewImage({
-        urls: [e.currentTarget.dataset._el.attr.src]
-      })
+    const node = e.target.dataset && e.target.dataset._el
+    if (!node) return
+    if (node.linkHref) {
+      openMarkdownLink(node.linkHref)
+    } else if (node.tag === 'image' && node.attr.src) {
+      Taro.previewImage({ urls: [node.attr.src] })
     }
   }
 
@@ -82,12 +93,13 @@ export default class Markdown extends Component {
       <View>
         {
           data ? (
-            <View>
+            <View onClick={this.onTap}>
               <import src='../towxml/entry.wxml' />
+              {/* eslint-disable-next-line react/forbid-elements */}
               <template is='entry' data='{{...data}}' />
             </View>
           ) : (
-              <View className='loading' onLongClick={this.onTap}>
+              <View className='loading'>
                 <AtActivityIndicator size={20} color='#ef5350' content='loading...' />
               </View>
             )

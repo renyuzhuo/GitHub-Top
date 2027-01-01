@@ -1,0 +1,58 @@
+.tab-bar {
+  display: flex;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  padding-bottom: constant(safe-area-inset-bottom);
+  padding-bottom: env(safe-area-inset-bottom);
+  box-shadow: 0 -1px 0 rgba(128, 128, 128, .16);
+}
+
+.tab {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100px;
+  min-width: 0;
+}
+
+// Keep the image out of the inline text baseline on every tab page.
+.tab-icon {
+  position: relative;
+  flex: none;
+  width: 50px;
+  height: 50px;
+  margin-bottom: 3px;
+  line-height: 0;
+}
+
+.tab-image {
+  margin: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tab-label {
+  display: block;
+  flex: none;
+  height: 30px;
+  line-height: 30px;
+  font-size: 21px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.dot {
+  position: absolute;
+  top: 0;
+  right: -6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ef5350;
+}

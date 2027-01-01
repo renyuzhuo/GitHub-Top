@@ -18,7 +18,7 @@ class Index extends Component {
   }
 
   config = {
-    navigationBarTitleText: 'Search'
+    navigationBarTitleText: '搜索 GitHub'
   }
 
   componentDidShow() {
@@ -75,7 +75,7 @@ class Index extends Component {
     if (this.searching) return
     if (!value) {
       Taro.showToast({
-        title: 'Please input content',
+        title: '请输入搜索内容',
         icon: 'none'
       })
       return
@@ -101,7 +101,7 @@ class Index extends Component {
   }
 
   onTagClick(item) {
-    this.openResults(item.name)
+    this.openResults(item)
   }
 
   clear_history() {
@@ -120,15 +120,31 @@ class Index extends Component {
         <View className='search-bar-fixed'>
           <SearchBar focused={focused} onBlur={this.blurSearch.bind(this)} onClickSearch={this.onClickSearch.bind(this)} />
         </View>
-        {
-          history.length > 0 &&
-          <View className='search-history-bg'>
-            <View className='search-history'>
+        <View className='search-body'>
+          {history.length > 0 &&
+            <View className='recent'>
+              <View className='section-heading'>
+                <View>最近搜索</View>
+                <View className='clear' onClick={this.clear_history.bind(this)}>清空</View>
+              </View>
               <SearchHistory items={history} onTagClick={this.onTagClick.bind(this)} />
+            </View>}
+          <View className='section-heading'>搜索示例</View>
+          <View className='examples'>
+            <View className='example' hoverClass='pressed' onClick={this.openResults.bind(this, 'language:Kotlin')}>
+              <View className='example-name'>按编程语言查找</View>
+              <View className='example-query'>language:Kotlin</View>
             </View>
-            <View className='clear' onClick={this.clear_history.bind(this)}>Clear All</View>
+            <View className='example' hoverClass='pressed' onClick={this.openResults.bind(this, 'topic:machine-learning')}>
+              <View className='example-name'>按项目主题查找</View>
+              <View className='example-query'>topic:machine-learning</View>
+            </View>
+            <View className='example' hoverClass='pressed' onClick={this.openResults.bind(this, 'org:github')}>
+              <View className='example-name'>浏览组织仓库</View>
+              <View className='example-query'>org:github</View>
+            </View>
           </View>
-        }
+        </View>
       </ThemePage>
     )
   }

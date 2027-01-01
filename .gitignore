@@ -5,3 +5,4 @@ node_modules/
 .DS_Store
 .idea/
 src/service/nacl.generated.js
+config/linkedNodes.generated.wxml

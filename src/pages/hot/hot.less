@@ -1,24 +1,33 @@
-.notification{
-    width: 100%;
-    height: 60px;
-    background-color: #ffffff2a;
-    display: flex;
+.markdown {
+  margin: 24px;
+  padding: 16px 24px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--divider);
+  color: var(--text);
+}
+
+.hot_md {
+  overflow-x: auto;
+  line-height: 1.7;
+  font-size: 28px;
+}
+
+.hot-project {
+  display: flex;
   align-items: center;
+  justify-content: center;
+  padding: 20px 24px;
+  font-size: 26px;
+  color: var(--link, #0969da);
 }
 
-.notification-bell{
-    color: #FFFFFF;
-    margin-left: 20px;
-    padding-right: 20px;
+.hot-project-label {
+  margin-right: 16px;
+  color: var(--muted);
 }
 
-.notification-text{
-    width: 90%;
-    color: white;
-}
-
-.notification-close{
-    color: #FFFFFF;
-    margin-left: 20px;
-    padding-right: 20px;
+.hot-project-arrow {
+  margin-left: 10px;
+  font-size: 34px;
 }

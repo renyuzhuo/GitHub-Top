@@ -34,20 +34,17 @@ class About extends Component {
     let url = '/pages/repo/repo?url=' + encodeURI(api)
     return (
       <ThemePage layout='content'>
-        <Image mode='aspectFit'
-          className='logo'
-          src={require('../../assets/images/logo.png')}
-        />
-        <Text className='version'>
-          GitHub Top V1.1.2
-        </Text>
-        <Navigator url={url}>
-          <Text className='link'>
-            https://github.com/renyuzhuo/GitHub-Top
-          </Text>
+        <View className='brand'>
+          <Image mode='aspectFit' className='logo' src={require('../../assets/images/logo.png')} />
+          <Text className='product'>GitHub Top</Text>
+          <Text className='version'>V1.1.2</Text>
+        </View>
+        <Navigator className='project' url={url}>
+          <View>项目仓库</View>
+          <Text className='link'>renyuzhuo/GitHub-Top</Text>
         </Navigator>
-        <View className='logout' onClick={this.logout.bind(this)}>退出</View>
         <Button className='contact' openType='contact'>与我联系</Button>
+        <View className='logout' onClick={this.logout.bind(this)}>退出登录</View>
       </ThemePage>
     )
   }

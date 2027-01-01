@@ -1,7 +1,6 @@
 import Taro, { Component } from '@tarojs/taro'
-import { Button } from '@tarojs/components'
+import { Button, View, Text } from '@tarojs/components'
 
-import {AtList, AtListItem} from "taro-ui"
 import ThemePage from '../../components/common/themePage'
 
 import './contact.less'
@@ -27,12 +26,24 @@ class About extends Component {
   render() {
     return (
       <ThemePage layout='content'>
-        <AtList className='list'>
-          <AtListItem id='email' title ='邮箱' note='renyuzhuo@foxmail.com' onClick={this.handleClickEmail.bind(this)} /> 
-          <AtListItem id='wechat' title ='微信' note='r-saodiseng' onClick={this.handleClickWeChat.bind(this)} /> 
-        </AtList>
-
-        <Button className='contact' open-type="contact">直接微信发消息</Button>
+        <View className='channels'>
+          <View className='heading'>联系方式</View>
+          <View className='channel' id='email' onClick={this.handleClickEmail.bind(this)}>
+            <View>
+              <View className='label'>邮箱</View>
+              <Text>renyuzhuo@foxmail.com</Text>
+            </View>
+            <Text className='copy'>复制</Text>
+          </View>
+          <View className='channel' id='wechat' onClick={this.handleClickWeChat.bind(this)}>
+            <View>
+              <View className='label'>微信</View>
+              <Text>r-saodiseng</Text>
+            </View>
+            <Text className='copy'>复制</Text>
+          </View>
+        </View>
+        <Button className='contact' openType='contact'>直接微信发消息</Button>
       </ThemePage>
     )
   }

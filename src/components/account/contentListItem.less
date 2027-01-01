@@ -1,23 +1,27 @@
 .content {
   display: flex;
-  flex-direction: row;
-  margin: 25px 20px 0 20px;
-  background-color: var(--surface);
-  border-radius: 10px;
-  box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.05);
-  padding: 20px 20px;
   align-items: center;
   justify-content: space-between;
+  margin: 12px 24px 0;
+  padding: 22px 24px;
+  background: var(--surface);
+  border: 1px solid var(--divider);
+  border-radius: 20px;
+
+  &:active { background: var(--field); }
 }
 
 .title_view {
   display: flex;
-  flex-direction: row;
+  flex: 1;
+  min-width: 0;
   align-items: center;
 }
 
 .content_title {
-  margin-left: 20px;
+  margin: 0 16px;
   color: var(--text);
-  font-size: 32px;
+  font-size: 28px;
+  line-height: 1.45;
+  word-break: break-all;
 }

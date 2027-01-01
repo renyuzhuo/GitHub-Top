@@ -48,7 +48,8 @@ function splitName(name) {
   return rows
 }
 
-export function posterData(repo, pick) {
+export function posterData(repo, pick, codePath) {
+  if (!codePath) return null
   const content = shareContent(repo, pick)
   if (!content) return null
   const { name, headline, reason, description } = content
@@ -109,11 +110,11 @@ export function posterData(repo, pick) {
       },
       ...lines,
       {
-        type: 'image', url: '/assets/images/code.png',
+        type: 'image', url: codePath, required: true,
         css: { top: (footer + 50) + 'rpx', left: '100rpx', width: '200rpx', height: '200rpx' }
       },
       {
-        type: 'text', text: '长按识别，进入 GitHub Top',
+        type: 'text', text: '长按识别，查看此项目',
         css: { top: (footer + 130) + 'rpx', left: '330rpx', width: '340rpx', fontSize: '26rpx', color: '#666666' }
       }
     ]

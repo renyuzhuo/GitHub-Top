@@ -13,7 +13,7 @@ export default class LocalLibrary extends Component {
   constructor(props) {
     super(props)
     this.state = {
-      kind: 'saved', savedCount: 0, recentCount: 0,
+      kind: 'recent', savedCount: 0, recentCount: 0,
       rows: [], page: 1, pages: 1, undoLabel: ''
     }
   }
@@ -109,11 +109,11 @@ export default class LocalLibrary extends Component {
     return (
       <View className='local-library'>
         <View className='library-tabs'>
-          <View className={kind === 'saved' ? 'library-tab active' : 'library-tab'} onClick={this.selectList.bind(this, 'saved')}>
-            本机收藏<Text className='library-count'>{savedCount}</Text>
-          </View>
           <View className={kind === 'recent' ? 'library-tab active' : 'library-tab'} onClick={this.selectList.bind(this, 'recent')}>
             最近浏览<Text className='library-count'>{recentCount}</Text>
+          </View>
+          <View className={kind === 'saved' ? 'library-tab active' : 'library-tab'} onClick={this.selectList.bind(this, 'saved')}>
+            本机收藏<Text className='library-count'>{savedCount}</Text>
           </View>
         </View>
         {undoLabel &&

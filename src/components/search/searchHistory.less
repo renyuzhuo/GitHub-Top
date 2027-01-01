@@ -1,21 +1,21 @@
-.content {
-  width: 100%;
-}
-
 .tag-view {
   display: flex;
-  flex-direction: row;
   flex-wrap: wrap;
-  margin: 20px 20px;
 }
 
 .tag-item {
-  margin-top: 20px;
-  margin-right: 20px;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0 14px 14px 0;
+  padding: 14px 24px;
+  border-radius: 36px;
+  background: var(--surface);
+  border: 1px solid var(--divider);
+  font-size: 27px;
+  color: var(--text);
 }
 
-.tag-item-content {
-  color: #ef5350;
-  border: 1PX solid #ef5350;
-  background-color: #FFF; }
-
+.pressed { background: var(--accent-soft); }

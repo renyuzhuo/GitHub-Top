@@ -1,49 +1,38 @@
-.content {
-  display: flex;
-  flex-direction: column;
+.comment_card {
+  margin: 20px 24px 0;
+  padding: 24px;
+  border: 1px solid var(--divider);
+  border-radius: 20px;
   background-color: var(--surface);
-  border-radius: 10px;
-  box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.05);
-  margin: 20px 20px 0 20px;
-  width: 710px;
+  font-size: 28px;
+  color: var(--text);
 }
 
 .info_view {
   display: flex;
-  flex-direction: row;
   align-items: center;
-  margin-top: 20px;
+  margin-bottom: 20px;
+}
 
-  .avatar {
-    margin-left: 20px;
-  }
+.text_view {
+  margin-left: 16px;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  word-break: break-word;
+}
 
-  .text_view {
-    display: flex;
-    flex-direction: column;
-    margin-left: 20px;
+.username {
+  font-weight: 600;
+}
 
-    .username {
-      color: var(--text);
-      font-size: 32px;
-    }
-
-    .time {
-      margin-top: 20px;
-      color: var(--muted);
-      font-size: 30px;
-    }
-  }
+.time {
+  font-size: 24px;
+  color: var(--muted);
+  margin-top: 4px;
 }
 
 .markdown {
-  display: flex;
-  flex-direction: column;
-  width: 710px;
-  background-color: var(--surface);
-
-  .md {
-    margin: 20px 20px;
-    width: 670px;
-  }
+  overflow-x: auto;
 }

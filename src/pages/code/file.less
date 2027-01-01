@@ -12,18 +12,18 @@
   align-items: center;
 }
 
-.markdown {
-  display: flex;
-  flex-direction: column;
-  width: 700px;
-  margin-top: 20px;
-  border-radius: 10px;
-  box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.05);
-  background-color: var(--surface);
+.file-image { width: 100%; }
 
-  .md {
-    margin: 20px 20px;
-    width: 670px;
-  }
-
+.file-text {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 24px;
+  color: var(--text);
+  background: var(--surface);
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-family: Menlo, Consolas, monospace;
+  font-size: 26px;
+  line-height: 1.6;
 }

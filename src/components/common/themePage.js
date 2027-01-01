@@ -1,6 +1,7 @@
 import Taro, { Component } from '@tarojs/taro'
 import { View } from '@tarojs/components'
 import { AtIcon } from 'taro-ui'
+import { isTabPage } from '../../service/tabs'
 import { applyWindowTheme, getTheme, THEME_CHANGE } from '../../service/theme'
 
 const SEARCH_PAGE = 'pages/search/index'
@@ -10,10 +11,13 @@ export default class ThemePage extends Component {
 
   constructor(props) {
     super(props)
-    this.state = { nightMode: getTheme().nightMode }
+    this.state = { nightMode: getTheme().nightMode, tabPage: false }
   }
 
   componentDidMount() {
+    const pages = Taro.getCurrentPages()
+    const page = pages[pages.length - 1]
+    if (page && isTabPage(page.route)) this.setState({ tabPage: true })
     Taro.eventCenter.on(THEME_CHANGE, this.updateTheme, this)
     applyWindowTheme()
   }
@@ -60,15 +64,15 @@ export default class ThemePage extends Component {
   }
 
   render() {
-    const { nightMode } = this.state
+    const { nightMode, tabPage } = this.state
     const { layout } = this.props
     return (
-      <View className={'theme-page with-search ' + layout + (nightMode ? ' theme-dark' : '')}>
+      <View className={'theme-page with-search ' + layout + (tabPage ? ' with-tabs' : '') + (nightMode ? ' theme-dark' : '')}>
         {this.props.children}
         <View className='global-search' hoverClass='global-search-pressed'
           aria-role='button' aria-label='Search All GitHub' onClick={this.openSearch}
         >
-          <AtIcon value='search' size='24' color='var(--surface)' />
+          <AtIcon value='search' size='24' color='#fff' />
         </View>
       </View>
     )

@@ -81,6 +81,10 @@ Component({
       screenK = getApp().systemInfo.screenWidth / 750;
 
       this.downloadImages().then((palette) => {
+        if ((palette.views || []).some(view => view.required && (!view.url || !view.sWidth || !view.sHeight))) {
+          this.triggerEvent('imgErr', { error: 'Missing required image' });
+          return;
+        }
         const { width, height } = palette;
         this.canvasWidthInPx = width.toPx();
         this.canvasHeightInPx = height.toPx();

@@ -16,19 +16,19 @@ const SEARCHES = [
     key: 'repos',
     url: '/search/repositories',
     sorts: [
-      { label: 'Best Match', value: '' },
-      { label: 'Most Stars', value: 'stars' },
-      { label: 'Most Forks', value: 'forks' }
+      { label: '最佳匹配', value: '' },
+      { label: '星标最多', value: 'stars' },
+      { label: 'Fork 最多', value: 'forks' }
     ]
   },
   {
     key: 'users',
     url: '/search/users',
     sorts: [
-      { label: 'Best Match', value: '' },
-      { label: 'Most Followers', value: 'followers' },
-      { label: 'Most Repositories', value: 'repositories' },
-      { label: 'Recently Joined', value: 'joined' }
+      { label: '最佳匹配', value: '' },
+      { label: '关注者最多', value: 'followers' },
+      { label: '仓库最多', value: 'repositories' },
+      { label: '最近加入', value: 'joined' }
     ]
   }
 ]
@@ -144,7 +144,7 @@ export default class SearchResult extends Component {
     return (
       <ThemePage layout='content'>
         <View className={fixed ? 'search-segment-fixed' : ''}>
-          <Segment tabList={['REPO', 'USER']} current={current} onTabChange={this.onTabChange.bind(this)} />
+          <Segment tabList={['仓库', '用户']} current={current} onTabChange={this.onTabChange.bind(this)} />
         </View>
         {fixed && <View className='search-segment-placeholder' />}
         {current === 0 ? items.map(item => (
@@ -157,9 +157,10 @@ export default class SearchResult extends Component {
           </View>
         ))}
         <LoadMore status={status} error={error} empty={!items.length} onMore={this.onReachBottom.bind(this)} />
-        {(items.length > 0 || (sort && sort !== 'Best Match')) &&
+        {(items.length > 0 || (sort && sort !== '最佳匹配')) &&
           <View className='filter' onClick={this.onClickedFilter.bind(this)}>
             <Text className='filter-title'>{sort}</Text>
+            <View className='filter-chevron' />
           </View>}
       </ThemePage>
     )

@@ -32,7 +32,7 @@ class AddComment extends Component {
   }
 
   config = {
-    navigationBarTitleText: 'Comment'
+    navigationBarTitleText: '发表评论'
   }
 
   handleTextareaChange(event) {
@@ -88,6 +88,7 @@ class AddComment extends Component {
     return (
       <ThemePage layout='content'>
         <View className='issue_comment'>
+          <View className='form_caption'>评论内容<View className='form_hint'>支持 Markdown</View></View>
           <AtTextarea
             className='input_comment'
             height='300px'
@@ -95,7 +96,7 @@ class AddComment extends Component {
             maxlength={10000}
             value={this.state.comment}
             onChange={this.handleTextareaChange.bind(this)}
-            placeholder='Leave a comment...'
+            placeholder='写下你的评论'
           />
         </View>
         <View className='issue_comment'>
@@ -106,7 +107,7 @@ class AddComment extends Component {
           />
         </View>
         <View className='submit' onClick={this.handleSubmit.bind(this)}>
-          提交
+          发表评论
         </View>
       </ThemePage>
 

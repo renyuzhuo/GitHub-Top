@@ -1,15 +1,9 @@
 /* global wx */
 import nacl from './nacl.generated'
-import { cloudEnv } from './config'
-
-let initialized = false
+import getCloud from './cloud'
 
 async function call(data) {
-  if (!initialized) {
-    wx.cloud.init(cloudEnv ? { env: cloudEnv } : {})
-    initialized = true
-  }
-  const { result } = await wx.cloud.callFunction({ name: 'githubToken', data })
+  const { result } = await getCloud().callFunction({ name: 'githubToken', data })
   const code = result && result.code
   if (code === 'OK') {
     if (data.action !== 'restore' && !result.id) throw new Error('DEPLOY')

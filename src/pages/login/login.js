@@ -148,6 +148,7 @@ class Login extends Component {
             <View className='title'>@{login}</View>
           ) : (
             <View>
+              <View className='title'>登录 GitHub</View>
               <Input className='token_input' password maxlength={1024} disabled={busy}
                 placeholder='粘贴 GitHub Token' onInput={this.onTokenInput.bind(this)}
               />
@@ -169,6 +170,7 @@ class Login extends Component {
           {busy && <Text className='progress'>处理中…</Text>}
         </View>
         <View className='info_view'>
+          <View className='info_heading'>登录与隐私</View>
           <Text>仅用 Token 登录时，凭证只保存在本机并用于访问 GitHub。</Text>
           <Text>关联后，退出只清除本机登录信息。使用同一微信可恢复登录，恢复时会重新验证 Token。</Text>
           {!managing && (

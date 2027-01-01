@@ -12,7 +12,7 @@ export default class Segment extends Component {
   }
 
   static defaultProps = {
-    content: '这里什么也没有...'
+    content: '暂无内容'
   }
 
   componentWillMount() {

@@ -1,5 +1,5 @@
 import Taro, { Component } from '@tarojs/taro'
-import { View } from '@tarojs/components'
+import { View, Text } from '@tarojs/components'
 import ThemePage from '../../components/common/themePage'
 import { GLOBAL_CONFIG } from '../../constants/globalConfig'
 import ContentListItem from '../../components/account/contentListItem'
@@ -73,10 +73,15 @@ class ContentList extends Component {
   }
 
   render () {
-    const { dataList, error } = this.state
+    const { dataList, error, repo, path } = this.state
     return (
       <ThemePage layout='content'>
-        {error && <View onClick={this.getContents.bind(this)}>{error} · 点击重试</View>}
+        {repo &&
+          <View className='folder_path'>
+            <Text className='folder_repo'>{repo}</Text>
+            {path && <Text className='folder_location'>{' / ' + path}</Text>}
+          </View>}
+        {error && <View className='folder_retry' onClick={this.getContents.bind(this)}>{error} · 点击重试</View>}
         {
           dataList.map(item => {
             return (

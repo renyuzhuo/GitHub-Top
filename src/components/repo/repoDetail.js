@@ -3,6 +3,7 @@ import { View, Text, Button, Navigator } from '@tarojs/components'
 import { AtIcon } from 'taro-ui'
 import { repoPath } from '../../service/repository'
 import { PICK_REPO, serializeRecommendation } from '../../service/picks'
+import { createRepoCode } from '../../service/repoCode'
 import { posterData } from '../../service/repoShare'
 import { isSaved, setSaved } from '../../service/library'
 import { track } from '../../service/discoveryMetrics'
@@ -23,7 +24,7 @@ export default class RepoDetail extends Component {
 
   constructor(props) {
     super(props)
-    this.state = { stars: null, poster: null, saved: false }
+    this.state = { stars: null, poster: null, generating: false, saved: false }
   }
 
   componentDidMount() {
@@ -37,7 +38,11 @@ export default class RepoDetail extends Component {
     if (changed || next.repo.stargazers_count !== repo.stargazers_count) {
       this.setState({ stars: null })
     }
-    if (changed) this.setState({ poster: null })
+    if (changed) this.onPainterFinished()
+  }
+
+  componentWillUnmount() {
+    this.clearPoster()
   }
 
   static options = { addGlobalClass: true }
@@ -81,18 +86,39 @@ export default class RepoDetail extends Component {
     Taro.setClipboardData({ data: serializeRecommendation(this.props.repo) })
   }
 
-  savePoster() {
-    if (this.state.poster) return
+  async savePoster() {
     const { repo, pick } = this.props
-    const { stars } = this.state
-    const poster = posterData(stars === null ? repo : { ...repo, stargazers_count: stars }, pick)
-    if (!poster) return
-    Taro.showLoading({ title: '生成海报中...' })
-    this.setState({ poster })
+    if (this.posterJob || repo.private !== false) return
+    const job = {}
+    this.posterJob = job
+    this.setState({ generating: true })
+    try {
+      const code = await createRepoCode(repo)
+      if (this.posterJob !== job) {
+        code.remove()
+        return
+      }
+      job.code = code
+      const { stars } = this.state
+      const poster = posterData(stars === null ? repo : { ...repo, stargazers_count: stars }, pick, code.filePath)
+      if (!poster) throw new Error('Invalid poster')
+      Taro.showLoading({ title: '生成海报中...' })
+      this.setState({ poster })
+    } catch (error) {
+      if (this.posterJob !== job) return
+      this.onPainterFinished()
+      Taro.showToast({ title: '项目码生成失败，请重试或直接分享', icon: 'none' })
+    }
+  }
+
+  clearPoster() {
+    if (this.posterJob && this.posterJob.code) this.posterJob.code.remove()
+    this.posterJob = null
   }
 
   onPainterFinished() {
-    this.setState({ poster: null })
+    this.clearPoster()
+    this.setState({ poster: null, generating: false })
   }
 
   goHome() {
@@ -101,7 +127,7 @@ export default class RepoDetail extends Component {
 
   render() {
     const { repo, pick, from, isShare, refreshKey } = this.props
-    const { poster, stars, saved } = this.state
+    const { poster, stars, saved, generating } = this.state
     const project = stars === null ? repo : { ...repo, stargazers_count: stars }
     const name = repo.full_name
     const description = repo.description || (pick && pick.description) || ''
@@ -114,10 +140,13 @@ export default class RepoDetail extends Component {
     return (
       <View className='repo-detail'>
         <View className='repo_bg_view'>
-          <Text className='repo_info_title'>{name}</Text>
+          <View className='repo_heading'>
+            <AtIcon prefixClass='ion' value='ios-git-branch' size='22' color='var(--accent)' />
+            <Text className='repo_info_title'>{name}</Text>
+          </View>
           {parentUrl &&
             <Navigator className='fork' url={parentUrl}>
-              <AtIcon prefixClass='ion' value='ios-git-network' size='15' color='#fff' />
+              <AtIcon prefixClass='ion' value='ios-git-network' size='15' color='var(--muted)' />
               <Text className='fork_title'>{repo.parent.full_name}</Text>
             </Navigator>}
           <Text className='repo_info_desc'>{description || '暂无描述'}</Text>
@@ -140,34 +169,50 @@ export default class RepoDetail extends Component {
                 <Text className='action_button_title'>分享</Text>
               </Button>}
             {publicRepo &&
-              <Button className='action_button' onClick={this.savePoster}>
+              <Button className='action_button' disabled={generating} onClick={this.savePoster}>
                 <AtIcon prefixClass='ion' value='md-images' size='22' color='var(--text)' />
-                <Text className='action_button_title'>保存海报</Text>
+                <Text className='action_button_title'>{generating ? '生成中…' : '保存海报'}</Text>
               </Button>}
           </View>
         </View>
         {pick && <PickIntro pick={pick} shownDescription={description} />}
         <View className='repo_info_list_view'>
           <Navigator className='repo_info_list' url={authorUrl}>
-            <Text className='list_title'>Author</Text>
+            <View className='list_title'>
+              <AtIcon prefixClass='ion' value='ios-person' size='18' color='var(--secondary)' />
+              <Text className='list_label'>Author</Text>
+            </View>
             <View className='list_content'>
               <Text className='list_content_title'>{repo.owner.login}</Text>
-              <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='var(--muted)' />
+              <AtIcon prefixClass='ion' value='ios-arrow-forward' size='15' color='var(--muted)' />
             </View>
           </Navigator>
           <Navigator className='repo_info_list' url={'/pages/code/folder?repo=' + name}>
-            <Text className='list_title'>Code</Text>
-            <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='var(--muted)' />
+            <View className='list_title'>
+              <AtIcon prefixClass='ion' value='ios-code' size='18' color='var(--secondary)' />
+              <Text className='list_label'>Code</Text>
+            </View>
+            <View className='list_content'>
+              {repo.language && <Text className='list_content_title'>{repo.language}</Text>}
+              <AtIcon prefixClass='ion' value='ios-arrow-forward' size='15' color='var(--muted)' />
+            </View>
           </Navigator>
           {repo.homepage &&
             <View className='repo_info_list' onClick={this.copyHomepage}>
-              <Text className='list_title'>Homepage</Text>
+              <View className='list_title'>
+                <AtIcon prefixClass='ion' value='ios-globe' size='18' color='var(--secondary)' />
+                <Text className='list_label'>Homepage</Text>
+              </View>
               <View className='list_content'>
                 <Text className='list_content_title'>{repo.homepage}</Text>
+                <AtIcon prefixClass='ion' value='ios-copy' size='15' color='var(--muted)' />
               </View>
             </View>}
           <View className='repo_info_list'>
-            <Text className='list_title'>License</Text>
+            <View className='list_title'>
+              <AtIcon prefixClass='ion' value='ios-document' size='18' color='var(--secondary)' />
+              <Text className='list_label'>License</Text>
+            </View>
             <View className='list_content'>
               <Text className='list_content_title'>{(repo.license && repo.license.spdx_id) || '--'}</Text>
             </View>
@@ -176,24 +221,36 @@ export default class RepoDetail extends Component {
         <View className='repo_info_list_view'>
           {showIssues &&
             <Navigator className='repo_info_list' url={'/pages/issue/issues?url=/repos/' + name + '/issues&repo=' + name}>
-              <Text className='list_title'>Issues</Text>
+              <View className='list_title'>
+                <AtIcon prefixClass='ion' value='ios-information-circle-outline' size='18' color='var(--secondary)' />
+                <Text className='list_label'>Issues</Text>
+              </View>
               <View className='list_content'>
                 {repo.open_issues_count > 0 && <View className='tag'>{repo.open_issues_count}</View>}
-                <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='var(--muted)' />
+                <AtIcon prefixClass='ion' value='ios-arrow-forward' size='15' color='var(--muted)' />
               </View>
             </Navigator>}
           <Navigator className='repo_info_list' url={'/pages/repo/repoEvents?url=/repos/' + name + '/events'}>
-            <Text className='list_title'>Events</Text>
-            <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='var(--muted)' />
+            <View className='list_title'>
+              <AtIcon prefixClass='ion' value='ios-pulse' size='18' color='var(--secondary)' />
+              <Text className='list_label'>Events</Text>
+            </View>
+            <AtIcon prefixClass='ion' value='ios-arrow-forward' size='15' color='var(--muted)' />
           </Navigator>
           <Navigator className='repo_info_list' url={'/pages/repo/contributors?url=/repos/' + name + '/contributors'}>
-            <Text className='list_title'>Contributors</Text>
-            <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='var(--muted)' />
+            <View className='list_title'>
+              <AtIcon prefixClass='ion' value='ios-people' size='18' color='var(--secondary)' />
+              <Text className='list_label'>Contributors</Text>
+            </View>
+            <AtIcon prefixClass='ion' value='ios-arrow-forward' size='15' color='var(--muted)' />
           </Navigator>
           {canPublish &&
             <View className='repo_info_list' onClick={this.copyJson}>
-              <Text className='list_title'>Copy Json</Text>
-              <AtIcon prefixClass='ion' value='ios-arrow-forward' size='18' color='var(--muted)' />
+              <View className='list_title'>
+                <AtIcon prefixClass='ion' value='ios-copy' size='18' color='var(--secondary)' />
+                <Text className='list_label'>Copy Json</Text>
+              </View>
+              <AtIcon prefixClass='ion' value='ios-arrow-forward' size='15' color='var(--muted)' />
             </View>}
         </View>
         {isShare &&

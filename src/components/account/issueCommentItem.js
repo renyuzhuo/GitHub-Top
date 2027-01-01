@@ -1,6 +1,6 @@
 import Taro, { Component } from '@tarojs/taro'
 import PropTypes from 'prop-types';
-import { View, Text, Navigator } from '@tarojs/components'
+import { View, Text } from '@tarojs/components'
 import { AtAvatar } from 'taro-ui'
 import { timeago } from '../../utils/common'
 import Markdown from '../repo/markdown'
@@ -8,9 +8,6 @@ import Markdown from '../repo/markdown'
 import './issueCommentItem.less'
 
 export default class IssueCommentItem extends Component {
-  config = {
-  }
-
   static propTypes = {
     item: PropTypes.object
   }
@@ -23,20 +20,18 @@ export default class IssueCommentItem extends Component {
     const { item } = this.props
     if (!item) return <View />
     return (
-      <View className='content'>
+      <View className='comment_card'>
         <View className='info_view'>
           <View className='avatar'>
-            <AtAvatar circle image={item.user.avatar_url}/>
+            <AtAvatar circle size='small' image={item.user.avatar_url} />
           </View>
           <View className='text_view'>
             <Text className='username'>{item.user.login}</Text>
-            <Text className='time'>{'commented ' + timeago(Date.parse(new Date(item.created_at)))}</Text>
+            <Text className='time'>{item.created_at ? timeago(Date.parse(item.created_at)) : ''}</Text>
           </View>
         </View>
         <View className='markdown'>
-          <View className='md'>
-            <Markdown md={item.body} />
-          </View>
+          <Markdown md={item.body} />
         </View>
       </View>
     )

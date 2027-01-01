@@ -4,126 +4,121 @@
 }
 
 .repo-detail {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  padding-top: 24px;
+}
+
+.repo_bg_view, .repo_number_view, .repo_info_list_view {
+  margin: 0 24px;
+  background-color: var(--surface);
+  border: 1px solid var(--divider);
+  border-radius: 20px;
 }
 
 .repo_bg_view {
+  padding: 30px 28px 24px;
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+}
+
+.repo_heading, .fork, .list_title, .list_content {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  width: 100%;
-  background-color: var(--header);
+}
 
-  .repo_info_title {
-    color: #ffffff;
-    font-size: 38px;
-    line-height: 1.4;
-    font-weight: 600;
-    margin: 20px 25px 10px;
-    text-align: center;
+.repo_info_title {
+  margin-left: 16px;
+  color: var(--text);
+  font-size: 34px;
+  line-height: 1.4;
+  font-weight: 600;
+  word-break: break-all;
+}
+
+.fork {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 24px;
+
+  .fork_title {
+    margin-left: 12px;
     word-break: break-all;
-  }
-
-  .fork {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    max-width: 94%;
-    margin-bottom: 10px;
-
-    .fork_title {
-      min-width: 0;
-      word-break: break-all;
-      margin-left: 10px;
-      color: #fff;
-      font-size: 30px;
-    }
-  }
-
-  .repo_info_desc {
-    text-align: center;
-    color: #ffffff;
-    font-size: 30px;
-    margin: 5px 25px 90px 25px;
-    overflow-wrap: anywhere;
   }
 }
 
+.repo_info_desc {
+  display: block;
+  color: var(--secondary);
+  font-size: 28px;
+  margin-top: 16px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
 .repo_number_view {
-  display: flex;
-  flex-direction: column;
-  margin-top: -70px;
-  border-radius: 10px;
-  width: 94%;
-  background-color: var(--surface);
-  box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.05);
+  padding: 0 24px 20px;
+  border-top: 0;
+  border-radius: 0 0 20px 20px;
 
   .share_item_view {
     display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-around;
-    margin: 0 0 15px 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--divider);
   }
 }
 
 .repo_info_list_view {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  background-color: var(--surface);
-  width: 94%;
   margin-top: 20px;
-  border-radius: 10px;
-  box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.05);
+  padding: 0 26px;
 
   .repo_info_list {
     display: flex;
-    flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    background-color: var(--surface);
-    width: 90%;
-    height: 90px;
+    min-height: 92px;
+    border-bottom: 1px solid var(--divider);
 
-    .list_title {
-      flex-shrink: 0;
-      text-align: center;
-      color: var(--text);
-      font-size: 32px;
+    &:last-child {
+      border-bottom: none;
     }
+  }
 
-    .list_content {
-      display: flex;
-      flex-direction: row;
-      justify-content: center;
-      background-color: var(--surface);
-      min-width: 0;
-    }
+  .list_title {
+    flex-shrink: 0;
+    color: var(--text);
+    font-size: 28px;
+    font-weight: 500;
 
-    .list_content_title {
-      color: var(--muted);
-      font-size: 30px;
-      background-color: var(--surface);
-      padding: 0 20px;
-      margin-top: 5px;
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
+    .list_label {
+      margin-left: 16px;
     }
+  }
 
-    .tag {
-      margin-right: 20px;
-      background-color: #ff4949;
-      font-size: 30px;
-      height: 40px;
-      border-radius: 20px;
-      color: #fff;
-      padding: 0 20px;
-      margin-top: 5px;
+  .list_content {
+    min-width: 0;
+    margin-left: 28px;
+  }
+
+  .list_content_title {
+    color: var(--muted);
+    font-size: 26px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+
+    &:not(:last-child) {
+      margin-right: 14px;
     }
+  }
+
+  .tag {
+    margin-right: 14px;
+    background-color: var(--accent-soft);
+    font-size: 24px;
+    line-height: 40px;
+    border-radius: 20px;
+    color: var(--accent);
+    font-weight: 600;
+    padding: 0 16px;
   }
 }
 
@@ -133,20 +128,23 @@
   min-width: 0;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  height: 116px;
-  padding: 10px 0;
+  justify-content: center;
+  height: 108px;
+  padding: 0;
   color: var(--text);
   line-height: 1.2;
   background: none;
 
   &.saved {
     color: var(--accent);
+    background-color: var(--accent-soft);
+    border-radius: 16px;
   }
 
   .action_button_title {
-    font-size: 26px;
-    line-height: 36px;
+    margin-top: 6px;
+    font-size: 24px;
+    line-height: 34px;
     white-space: nowrap;
   }
 

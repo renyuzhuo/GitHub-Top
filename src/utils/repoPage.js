@@ -9,7 +9,7 @@ import { errorMessage } from './feedback'
 export function initialDetail() {
   return {
     repo: null, pick: null, error: '', errorCode: '', hidePreview: false,
-    refreshKey: 0, revision: 0, readmeUrl: '', baseUrl: ''
+    refreshKey: 0, revision: 0, readmeUrl: '', readmePath: '', baseUrl: ''
   }
 }
 
@@ -99,10 +99,12 @@ export function createRepoPage(load, publish, from = 'other') {
         restricted = repo.private !== false
         checkAccess()
         if (!current) return
+        const branch = encodeURIComponent(repo.default_branch || 'HEAD')
         publish({
           repo, pick, revision, hidePreview: restricted, refreshKey: ++refreshKey,
           readmeUrl: '/repos/' + repo.full_name + '/readme',
-          baseUrl: 'https://raw.githubusercontent.com/' + repo.full_name + '/' + (repo.default_branch || 'HEAD') + '/'
+          readmePath: '/pages/code/file?readme=1&repo=' + repo.full_name + '&ref=' + branch,
+          baseUrl: 'https://raw.githubusercontent.com/' + repo.full_name + '/' + branch + '/'
         })
         if (restricted) return
         const name = repo.full_name

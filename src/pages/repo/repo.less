@@ -15,13 +15,17 @@
 }
 
 .repo-link {
-  color: var(--link, #0366d6);
+  color: var(--accent);
+  font-weight: 500;
 }
 
 .repo-preview {
-  width: 100%;
+  width: calc(100% - 48px);
+  margin-top: 24px;
   box-sizing: border-box;
-  padding: 36px 32px 0;
+  padding: 32px 28px 0;
+  border-radius: 20px;
+  border: 1px solid var(--divider);
   text-align: center;
   background-color: var(--surface);
 
@@ -34,7 +38,7 @@
   .repo-name {
     color: var(--text);
     font-weight: 600;
-    font-size: 36px;
+    font-size: 34px;
   }
 
   .repo-snapshot {
@@ -47,22 +51,34 @@
 .markdown {
   display: flex;
   flex-direction: column;
-  width: 700px;
+  width: calc(100% - 48px);
+  box-sizing: border-box;
   margin-top: 20px;
   margin-bottom: 20px;
-  border-radius: 10px;
-  box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.05);
+  border-radius: 20px;
+  border: 1px solid var(--divider);
   background-color: var(--surface);
 
   &#readme {
     width: 100%;
-    border-radius: 0;
-    box-shadow: none;
+    border-radius: 20px 20px 0 0;
+    border: 0;
+  }
+
+  .md_pressed { background: var(--field); }
+
+  .md_open {
+    color: var(--accent);
+    font-size: 26px;
+    font-weight: 500;
   }
 
   .md_title {
-    color: var(--readme-muted, #526072);
-    font-size: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--text);
+    font-size: 28px;
     padding: 22px 32px;
     border-bottom: 1px solid var(--divider, #e4e8ed);
     font-weight: 600;

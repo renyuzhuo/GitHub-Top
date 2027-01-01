@@ -1,12 +1,10 @@
 import Taro, { Component } from '@tarojs/taro'
-import PropTypes from 'prop-types';
-import { View, Input, Text } from '@tarojs/components'
-import { AtTag } from 'taro-ui'
+import PropTypes from 'prop-types'
+import { View } from '@tarojs/components'
 
 import './searchHistory.less'
 
 export default class SearchHistory extends Component {
-
   static propTypes = {
     items: PropTypes.array,
     onTagClick: PropTypes.func
@@ -14,25 +12,17 @@ export default class SearchHistory extends Component {
 
   static defaultProps = {
     items: [],
-    onTagClick: ()=>{}
-  }
-
-  componentWillMount() {
+    onTagClick: () => {}
   }
 
   render() {
     const { items, onTagClick } = this.props
-    const customStyle = 'background-color: var(--surface); border-color: var(--accent); color: var(--accent);'
-    const list = items.map((name, index) => {
-      return <View key={name.id} className='tag-item'>
-            <AtTag className='at-tag--active' circle active onClick={onTagClick.bind(this)} name={name} customStyle={customStyle}>{name}</AtTag>
-      </View>
-    })
+    const entries = items.map(name => ({ name }))
     return (
-      <View className='content'>
-        <View className='tag-view'>
-          {list}
-        </View>
+      <View className='tag-view'>
+        {entries.map(entry => (
+          <View key={entry.name} className='tag-item' hoverClass='pressed' onClick={onTagClick.bind(this, entry.name)}>{entry.name}</View>
+        ))}
       </View>
     )
   }

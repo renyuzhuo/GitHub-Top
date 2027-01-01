@@ -17,12 +17,6 @@ export function applyWindowTheme() {
   wx.setNavigationBarColor({ frontColor: '#ffffff', backgroundColor: palette.navigationBackground })
   wx.setBackgroundColor({ backgroundColor: palette.pageBackground })
   wx.setBackgroundTextStyle({ textStyle: palette.pullDownStyle })
-  wx.setTabBarStyle({
-    color: palette.tabText,
-    selectedColor: palette.tabSelected,
-    backgroundColor: palette.tabBackground,
-    borderStyle: palette.tabBorder
-  })
 }
 
 function notifyThemeChange() {

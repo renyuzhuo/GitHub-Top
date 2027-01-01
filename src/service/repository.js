@@ -35,9 +35,20 @@ export function repoLink(value) {
   return name ? 'https://github.com/' + name : null
 }
 
+export async function loadSharedRepo(id) {
+  if (!Number.isSafeInteger(id) || id < 1) throw requestError('invalid')
+  const { data } = await request('/repositories/' + id)
+  if (!data || data.id !== id || data.private !== false) throw requestError('missing')
+  return validateRepo(data, requireName(data.full_name))
+}
+
 export async function loadRepo(value) {
   const name = requireName(value)
   const { data } = await request(PREFIX + name)
+  return validateRepo(data, name)
+}
+
+function validateRepo(data, name) {
   const fullName = data && data.full_name
   const owner = data && data.owner && data.owner.login
   if (!fullName || repoName(fullName) !== fullName || fullName.toLowerCase() !== name.toLowerCase() ||

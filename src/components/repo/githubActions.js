@@ -154,17 +154,17 @@ export default class GithubActions extends Component {
     return (
       <View className='repo-numbers'>
         <View className='repo-stat'>
-          <AtIcon prefixClass='ion' value='ios-eye' size='25' color='var(--text)' />
+          <AtIcon prefixClass='ion' value='ios-eye' size='19' color='var(--secondary)' />
           <Text>{repo.subscribers_count}</Text>
           <Text className='stat-label'>Watch</Text>
         </View>
         <View className={busy ? 'repo-stat busy' : 'repo-stat'} onClick={this.handleAction.bind(this, 'star')}>
-          <AtIcon prefixClass='ion' value={starred ? 'ios-star' : 'ios-star-outline'} size='25' color='var(--text)' />
+          <AtIcon prefixClass='ion' value={starred ? 'ios-star' : 'ios-star-outline'} size='19' color={starred ? 'var(--accent)' : 'var(--secondary)'} />
           <Text>{repo.stargazers_count}</Text>
           <Text className='stat-label'>{unknown ? 'Star 未知' : 'Star'}</Text>
         </View>
         <View className={busy ? 'repo-stat busy' : 'repo-stat'} onClick={this.handleAction.bind(this, 'fork')}>
-          <AtIcon prefixClass='ion' value='ios-git-network' size='25' color='var(--text)' />
+          <AtIcon prefixClass='ion' value='ios-git-network' size='19' color='var(--secondary)' />
           <Text>{repo.forks_count}</Text>
           <Text className='stat-label'>Fork</Text>
         </View>

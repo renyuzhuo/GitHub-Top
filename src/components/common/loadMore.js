@@ -28,11 +28,11 @@ export default class LoadMore extends Component {
       <View className='content'>
         {status === REFRESH_STATUS.REFRESHING &&
           <View className='loading'>
-            <AtActivityIndicator size={15} color='#ef5350' content='加载中...' />
+            <AtActivityIndicator size={15} color='#ef5350' content='加载中…' />
           </View>}
         {status === REFRESH_STATUS.NO_MORE_DATA && empty && <Empty />}
         {status === REFRESH_STATUS.NO_MORE_DATA && !empty &&
-          <View className='no-more-data'>-- No More Data --</View>}
+          <View className='no-more-data'>已全部加载</View>}
         {status === REFRESH_STATUS.NORMAL &&
           <View className='load-action' onClick={onMore}>加载更多</View>}
         {status === REFRESH_STATUS.ERROR &&
