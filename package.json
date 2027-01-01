@@ -47,7 +47,7 @@
 		"@tarojs/plugin-less": "1.3.37",
 		"@tarojs/plugin-sass": "1.3.37",
 		"@tarojs/plugin-uglifyjs": "1.3.37",
-		"@tarojs/webpack-runner": "1.3.37",
+		"@tarojs/webpack-runner": "3.6.37",
 		"@types/react": "^16.4.8",
 		"@types/webpack-env": "^1.13.6",
 		"babel-eslint": "^8.2.3",
